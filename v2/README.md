@@ -125,5 +125,6 @@ The shared worker: `python -m unittest discover -s tests` in `gymramp-course-fac
   markers). That is a change to GymRamp's shared planner.
 - `deploy.js --verify` reports every live workflow as a PROBLEM ("ACTIVE"), so it exits 1 while the
   pipeline is live. Read the lines rather than the exit code.
-- The worker code changes were loaded into the running container with `docker cp`. The next image
-  rebuild picks them up from source.
+- The worker code is built into the `gymramp-hf-video-worker` image (rebuilt 2026-12-19). After
+  changing `worker/*.py`, rebuild the image: changes made with `docker cp` are lost when the
+  container is recreated.
