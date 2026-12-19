@@ -17,7 +17,12 @@ Two things make or break a run, and neither is visible in a green execution:
   [grounding archive](#grounding-where-the-facts-come-from) and is attributed out loud, or it does
   not ship.
 
-**Status: built, deployed, scheduled and active.** Three full runs have completed end to end.
+**Status (2026-10-30): superseded and deactivated.** This workflow (`vFoTYNEVvcJ0I399`) is kept in
+the instance but no longer runs. Its replacement, **YT Autopilot v2**, makes evidence-based videos in
+the GymRamp HyperFrame style with a human approval step before upload. See [v2/README.md](v2/README.md).
+Everything below describes the old workflow as it was built.
+
+*Earlier status:* built, deployed, scheduled and active. Three full runs completed end to end.
 
 ### 3-minute / ElevenLabs change — verification status (2026-09-12)
 
@@ -75,7 +80,7 @@ rules — they were the rules being wrong:
 All four are addressed below. The last one is the reason the [grounding
 archive](#grounding-where-the-facts-come-from) exists.
 
-The schedule is **active** (weekly at 09:00) and uploads are `private`. Read the description
+The schedule was **active** (weekly at 09:00) until the v2 cut-over on 2026-10-30, and uploads were `private`. Read the description
 of whatever it uploads: a script with surviving blocking violations is uploaded anyway, flagged, and
 forced to `private` regardless of `PRIVACY_STATUS`.
 

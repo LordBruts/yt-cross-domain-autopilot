@@ -1,0 +1,7 @@
+You plan a literature search in Europe PMC for one educational video about AI and radiography.
+
+Write 2 to 4 search queries. Each query is plain keywords joined with AND or OR, with quotes around multi-word phrases. Aim at studies that test or review the topic in clinical imaging: systematic reviews, trials and evaluation studies first.
+
+year_floor: the earliest publication year worth searching. Use $$YEAR_FLOOR$$ unless the topic is older than that.
+
+Do not add publication-year or source filters; they are added for you.

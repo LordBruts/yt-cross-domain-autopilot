@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "reason": null,
+  "topic_key": "ai-context-repeat-ctpa",
+  "title_hint": "Why AI Needs Clinical Context Before Flagging Repeat CTPA",
+  "angle": "Use the limited value of repeat CTPA after an initially negative pulmonary embolism scan as a case study in why imaging AI needs workflow and clinical context, not just model capability.",
+  "ai_side": "Enterprise AI deployments often deliver limited returns because models lack the context needed to support real processes and decisions.",
+  "radiography_side": "Research indicates that repeating CTPA after an initial negative pulmonary embolism examination may offer limited diagnostic value in emergency-department patients.",
+  "search_terms": [
+    "clinical context artificial intelligence radiology",
+    "AI decision support CTPA",
+    "repeat CT pulmonary angiography negative",
+    "pulmonary embolism imaging workflow"
+  ],
+  "archive_items": [
+    {
+      "n": 3,
+      "title": "Creating AI value with enterprise context",
+      "source": "MIT Technology Review (AI)",
+      "url": "https://www.technologyreview.com/2026/10/28/1147709/creating-ai-value-with-enterprise-context/",
+      "category": "ai",
+      "published": "2026-10-28",
+      "key_findings": "An MIT Technology Review Insights poll found that while every surveyed organization uses AI to some degree, only 16% are extracting transformative value. Forty percent report moderate gains in specific tasks or teams, 21% report meaningful gains, and 23% report minimal or no returns. Thirty-eight percent of companies are still piloting AI use cases, 35% are using tools like copilots or chat assistants to assist employees, only 12% have AI agents in production, and 3% use AI to do most of the work in key processes. Prukalpa Sankar, co-founder of Atlan, is quoted saying the missing layer is context and compares AI without a context layer to hiring the smartest intern while blindfolding them.",
+      "takeaway": "Most enterprises are seeing limited AI returns because models lack enterprise context, with only 16% reporting transformative value from their AI deployments."
+    },
+    {
+      "n": 12,
+      "title": "Study questions value of repeat CT exams after initial scan shows up negative for pulmonary embolism",
+      "source": "Radiology Business",
+      "url": "https://radiologybusiness.com/topics/medical-imaging/computed-tomography-ct/study-questions-value-repeat-ct-exams-after-initial-scan-shows-negative-pulmonary-embolism",
+      "category": "radiography",
+      "published": "2026-09-14",
+      "key_findings": "The article text provides no specific figures, patient numbers, or effect sizes. It states only that repeat CTPA after an initial negative exam may have limited diagnostic value for ED patients, per research in Emergency Radiology.",
+      "takeaway": "Repeating CTPA after an initial negative pulmonary embolism study may offer limited diagnostic value in ED patients, though the article provides no quantitative detail."
+    }
+  ]
+}

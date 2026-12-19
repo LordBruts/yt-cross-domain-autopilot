@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "status": "done",
+  "job_id": "ai-context-repeat-ctpa-v901-a1",
+  "attempt": 1,
+  "qa_result": "pass",
+  "tts_provider": "edge",
+  "tts_fallback_reason": null,
+  "transcript_source": "tts_timings",
+  "render_seconds": 97.3,
+  "error": null,
+  "files": {
+    "final_url": "http://host.docker.internal:8101/video/jobs/ai-context-repeat-ctpa-v901-a1/files/final.mp4",
+    "preview_url": "http://host.docker.internal:8101/video/jobs/ai-context-repeat-ctpa-v901-a1/files/preview.mp4",
+    "thumbnail_url": "http://host.docker.internal:8101/video/jobs/ai-context-repeat-ctpa-v901-a1/files/thumbnail.png",
+    "storyboard_url": "http://host.docker.internal:8101/video/jobs/ai-context-repeat-ctpa-v901-a1/files/storyboard.json",
+    "qa_url": "http://host.docker.internal:8101/video/jobs/ai-context-repeat-ctpa-v901-a1/files/VIDEO_QA_REPORT.md"
+  }
+}

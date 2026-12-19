@@ -1,0 +1,266 @@
+{
+  "name": "YT · Pick Topic",
+  "nodes": [
+    {
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "2802c22f-d321-5c78-87d2-dc3612cb5929"
+    },
+    {
+      "name": "Postgres · Content Memory",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH pool AS (\n  SELECT a.title, a.source, a.url, a.category, a.value_score,\n         a.published_at::date          AS published,\n         left(s.key_findings, 700)     AS key_findings,\n         left(s.takeaway, 300)         AS takeaway,\n         row_number() OVER (PARTITION BY a.category, a.source\n                            ORDER BY a.value_score DESC NULLS LAST,\n                                     a.published_at DESC) AS rn_src\n  FROM summaries s JOIN articles a ON a.id = s.article_id\n  WHERE s.status = 'ok' AND a.reject_reason = ''\n    AND s.key_findings NOT ILIKE '%no concrete findings%'\n    AND length(s.key_findings) > 120\n    AND a.published_at > now() - interval '60 days'\n), capped AS (\n  SELECT *, row_number() OVER (PARTITION BY category\n                               ORDER BY value_score DESC NULLS LAST,\n                                        published DESC) AS rn\n  FROM pool WHERE rn_src <= 3\n)\nSELECT\n  (SELECT COALESCE(json_agg(x ORDER BY x.category, x.rn), '[]'::json)\n   FROM (SELECT title, source, url, category, published, key_findings, takeaway, rn\n         FROM capped WHERE rn <= 8) x) AS facts,\n  (SELECT COALESCE(json_agg(y), '[]'::json)\n   FROM (SELECT r.finished_at::date AS day, left(r.insight, 900) AS insight\n         FROM runs r WHERE r.insufficient = false\n         ORDER BY r.finished_at DESC LIMIT 6) y) AS insights;",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "4ae75bff-9ee3-5ed5-8693-350513e1752a"
+    },
+    {
+      "name": "Postgres · Recent Topics",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT COALESCE(json_agg(topic_key), '[]'::json) AS recent FROM videos WHERE created_at > now() - make_interval(weeks => $1::int);",
+        "options": {
+          "queryReplacement": "={{ [($('Start').first().json.config.runtime.repeat_weeks) ?? null] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "e59cec90-c315-5966-8c87-2c86e16e56ca"
+    },
+    {
+      "name": "Pick Topic",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Recently used topic keys: {{ ($json.recent || []).join(', ') || 'none' }}\n\nArchive items:\n{{ $('Postgres · Content Memory').first().json.facts.map((f, i) => (i + 1) + '. [' + f.category + '] ' + f.title + ' — ' + f.source + ', ' + f.published + ': ' + (f.key_findings || '') + ' ' + (f.takeaway || '')).join('\\n').replace(/[{}]/g, '') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You choose the topic for one short educational YouTube video for a channel about AI and radiography.\n\nAudience: radiographers, imaging technologists, healthcare professionals curious about AI, and AI practitioners curious about medical imaging.\n\nYou are given a numbered list of recent archive items, each tagged ai or radiography, and a list of topic keys already used recently.\n\nChoose ONE topic that sits at the intersection of AI and radiography: something a radiographer can act on or should understand, not a generic AI tutorial and not a generic radiology lesson.\n\nRules:\n- Pick archive items by their numbers in archive_refs. Pick 2 to 5 items, at least one tagged ai and at least one tagged radiography.\n- Never pick a topic whose topic_key is in the recently used list, or a near-duplicate of one.\n- topic_key: short kebab-case, lowercase, describing the subject, for example ai-worklist-triage-chest-xray.\n- search_terms: 3 to 6 plain terms a literature search would use for this topic.\n- Say nothing that is not supported by the archive items you picked. Do not invent products, numbers or events."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "id": "f604f3c1-8d25-564d-85f2-d41e96d48102"
+    },
+    {
+      "name": "Pick Topic · Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        640,
+        220
+      ],
+      "parameters": {
+        "model": "openai/gpt-5.6-luna",
+        "options": {
+          "temperature": 0.4,
+          "timeout": 240000,
+          "maxRetries": 2
+        }
+      },
+      "id": "86aa8656-e352-56e2-878d-701ce34b2da4"
+    },
+    {
+      "name": "Pick Topic · Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        840,
+        220
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "autoFix": true,
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"topic_key\": {\n      \"type\": \"string\"\n    },\n    \"title_hint\": {\n      \"type\": \"string\"\n    },\n    \"angle\": {\n      \"type\": \"string\"\n    },\n    \"ai_side\": {\n      \"type\": \"string\"\n    },\n    \"radiography_side\": {\n      \"type\": \"string\"\n    },\n    \"search_terms\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"minItems\": 2,\n      \"maxItems\": 6\n    },\n    \"archive_refs\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"integer\"\n      },\n      \"minItems\": 2,\n      \"maxItems\": 5\n    }\n  },\n  \"required\": [\n    \"topic_key\",\n    \"title_hint\",\n    \"angle\",\n    \"ai_side\",\n    \"radiography_side\",\n    \"search_terms\",\n    \"archive_refs\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "id": "732969f1-bdc9-57d4-856c-1c8cefc11b66"
+    },
+    {
+      "name": "Pick Topic · Fixer",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        840,
+        420
+      ],
+      "parameters": {
+        "model": "openai/gpt-5.4-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "2aa55c70-60fa-5466-89a1-f6def7418348"
+    },
+    {
+      "name": "Normalize Topic",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: maps the model's archive references onto real archive rows and applies the repeat and intersection rules; no native node joins by index.\n// n8n Code node: \"Normalize Topic\"   (YT · Pick Topic)\n//\n// The model may only point at archive rows by number; the rows themselves come from\n// Postgres, so a title or URL the model \"remembers\" cannot enter the pipeline. A topic\n// used in the last 12 weeks, or one whose sources are all AI or all radiography, is\n// returned as ok:false — the main workflow sends \"no video this week\" instead.\n// Basic LLM Chain + parser output is read both unwrapped and under `output` (repo CLAUDE.md).\n\nconst raw = $input.first().json || {};\nconst t = raw.output && typeof raw.output === 'object' ? raw.output : raw;\nconst facts = $('Postgres · Content Memory').first().json.facts || [];\nconst recent = new Set(($('Postgres · Recent Topics').first().json.recent || []).map(String));\n\nconst kebab = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');\nconst topicKey = kebab(t.topic_key || t.title_hint);\n\nconst refs = [...new Set((Array.isArray(t.archive_refs) ? t.archive_refs : []).map(Number))]\n  .filter((n) => Number.isInteger(n) && n >= 1 && n <= facts.length);\nconst archive_items = refs.map((n) => {\n  const f = facts[n - 1];\n  return { n, title: f.title, source: f.source, url: f.url, category: f.category, published: f.published,\n    key_findings: f.key_findings, takeaway: f.takeaway };\n});\n\nlet reason = null;\nif (!topicKey) reason = 'the model returned no topic';\nelse if (recent.has(topicKey)) reason = 'topic \"' + topicKey + '\" was already used in the last 12 weeks';\nelse if (!archive_items.some((a) => a.category === 'ai') || !archive_items.some((a) => a.category === 'radiography')) {\n  reason = 'the chosen archive items do not cover both AI and radiography';\n}\n\nreturn [{\n  json: {\n    ok: !reason,\n    reason,\n    topic_key: topicKey,\n    title_hint: String(t.title_hint || '').trim(),\n    angle: String(t.angle || '').trim(),\n    ai_side: String(t.ai_side || '').trim(),\n    radiography_side: String(t.radiography_side || '').trim(),\n    search_terms: (Array.isArray(t.search_terms) ? t.search_terms : []).map(String).slice(0, 8),\n    archive_items,\n  },\n  pairedItem: { item: 0 },\n}];\n"
+      },
+      "id": "74de0dcc-bc2c-5689-88c3-fc95aaf1c9f9"
+    },
+    {
+      "name": "Return Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: one place that turns any upstream error item into the sub-workflow's failure contract.\nconst e = $input.first().json.error || {};\nreturn [{ json: { ok: false, stage: 'topic', error: String(e.message || e.description || e || 'unknown error').slice(0, 1500) }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "5c13215f-e2fe-5aa1-892f-4ab703732b05"
+    }
+  ],
+  "connections": {
+    "Pick Topic · Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Pick Topic",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Topic · Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Pick Topic",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Topic · Fixer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Pick Topic · Schema",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Postgres · Content Memory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres · Content Memory": {
+      "main": [
+        [
+          {
+            "node": "Postgres · Recent Topics",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres · Recent Topics": {
+      "main": [
+        [
+          {
+            "node": "Pick Topic",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Topic": {
+      "main": [
+        [
+          {
+            "node": "Normalize Topic",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "description": "Sub-workflow. Reads the Radiography engine archive (content_engine, 8 AI + 8 radiography, ≤3 per outlet) and the topics used in the last 12 weeks, and has a model pick one AI × radiography topic by archive number. IN: config. OUT: { ok, reason, topic_key, title_hint, angle, ai_side, radiography_side, search_terms[], archive_items[] }."
+  }
+}

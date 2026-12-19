@@ -1,0 +1,1793 @@
+{
+  "name": "YT · Autopilot",
+  "nodes": [
+    {
+      "name": "Weekly 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                5
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "a98e1fde-c565-5242-8f04-c387aba95750"
+    },
+    {
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"runtime\": {\n    \"worker_url\": \"http://host.docker.internal:8101\",\n    \"brand\": \"radiography\",\n    \"tts_provider\": \"elevenlabs\",\n    \"transcribe\": true,\n    \"min_relevant_sources\": 3,\n    \"repeat_weeks\": 12,\n    \"review_wait_days\": 6,\n    \"poll_seconds\": 20,\n    \"max_polls\": 120,\n    \"max_attempts\": 3,\n    \"word_target\": {\n      \"min\": 340,\n      \"max\": 380\n    },\n    \"intro_max_words\": 30,\n    \"sections\": {\n      \"min\": 5,\n      \"max\": 7\n    },\n    \"max_tts_chars\": 3000,\n    \"privacy_status\": \"private\",\n    \"tts_attribution_text\": \"Voiceover generated with ElevenLabs — https://elevenlabs.io\",\n    \"notify_email\": \"you@example.com\",\n    \"audience\": \"radiographers, imaging technologists, healthcare professionals curious about AI, and AI practitioners curious about medical imaging\",\n    \"europe_pmc_page_size\": 25,\n    \"max_studies\": 8\n  },\n  \"models\": {\n    \"topic\": \"openai/gpt-5.6-luna\",\n    \"planner\": \"openai/gpt-5.6-luna\",\n    \"analyst\": \"openai/gpt-5.6-luna\",\n    \"writer\": \"anthropic/claude-sonnet-4.5\",\n    \"judge\": \"openai/gpt-5.6-luna\",\n    \"fixer\": \"openai/gpt-5.4-mini\"\n  }\n}",
+        "options": {}
+      },
+      "id": "b27d3b6d-60d2-53aa-8640-6da5887c7e3a"
+    },
+    {
+      "name": "Pick Topic",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__WF_TOPIC__"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "config": "={{ $('Config').first().json }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "3ad74e4e-ccb0-51b2-850e-6ac56a18e6af"
+    },
+    {
+      "name": "Topic OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "719be5d7-2db5-5e48-87d9-d1742e8c8f13"
+    },
+    {
+      "name": "Create Video",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH v AS (INSERT INTO videos (topic_key, title) VALUES ($1, $2) ON CONFLICT (topic_key) DO UPDATE SET title = EXCLUDED.title RETURNING id),\nn AS (SELECT COALESCE(MAX(version), 0) + 1 AS version FROM video_versions WHERE video_id = (SELECT id FROM v)),\nins AS (INSERT INTO video_versions (video_id, version) SELECT (SELECT id FROM v), version FROM n RETURNING id, video_id, version)\nSELECT video_id, id AS version_id, version AS video_version, $2::text AS title, $1::text AS topic_key FROM ins;",
+        "options": {
+          "queryReplacement": "={{ [($json.topic_key) ?? null, ($json.title_hint) ?? null] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "cd2d919d-4a6a-5d96-8d83-b0712e045cb9"
+    },
+    {
+      "name": "Research",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__WF_RESEARCH__"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "config": "={{ $('Config').first().json }}",
+            "topic": "={{ $('Pick Topic').first().json }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "d61f9846-9571-5d53-8ec1-e8e1f59e1743"
+    },
+    {
+      "name": "Research OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "fc74c92b-7b41-5f92-8144-aa285349cb9c"
+    },
+    {
+      "name": "Analysis",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__WF_ANALYSIS__"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "config": "={{ $('Config').first().json }}",
+            "topic": "={{ $('Pick Topic').first().json }}",
+            "evidence": "={{ $json.evidence }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "17d5cf71-c5a3-5b00-87d5-fc955ac39d27"
+    },
+    {
+      "name": "Produce?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.ok && $json.produce }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "e7d9db42-5b0b-54e5-8378-ae9ff495de8b"
+    },
+    {
+      "name": "Record Not Produced",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        2160,
+        400
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH x AS (UPDATE video_versions SET status = 'not_produced', failure = jsonb_build_object('reason', $2::text), updated_at = now() WHERE id = $1 RETURNING video_id, version)\nSELECT v.title, x.version AS video_version, $2::text AS detail FROM (SELECT 1) one LEFT JOIN x x ON true LEFT JOIN videos v ON v.id = x.video_id;",
+        "options": {
+          "queryReplacement": "={{ [($('Create Video').first().json.version_id) ?? null, ($json.reason || $json.error || 'not enough evidence') ?? null] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "4be7ad90-fa48-5d90-8291-fe21f9e6907a"
+    },
+    {
+      "name": "Build Script",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2160,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__WF_SCRIPT__"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "config": "={{ $('Config').first().json }}",
+            "topic": "={{ $('Pick Topic').first().json }}",
+            "evidence": "={{ $json.evidence }}",
+            "analysis": "={{ $json }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "3b6673db-eaaf-5816-8f32-78c34f400740"
+    },
+    {
+      "name": "Script Passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2400,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.ok && $json.passed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0ae12e84-fcfe-51c5-8286-75b13e150a2d"
+    },
+    {
+      "name": "Record Gate Blocked",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        2640,
+        400
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH x AS (UPDATE video_versions SET status = CASE WHEN $3::boolean THEN 'gate_blocked' ELSE 'failed' END, gate_report = $2::jsonb,\n                  failure = CASE WHEN $3::boolean THEN NULL ELSE jsonb_build_object('detail', $4::text) END, updated_at = now() WHERE id = $1 RETURNING video_id, version)\nSELECT v.title, x.version AS video_version, ($2::jsonb)->'blocking' AS blocking, $4::text AS detail FROM (SELECT 1) one LEFT JOIN x x ON true LEFT JOIN videos v ON v.id = x.video_id;",
+        "options": {
+          "queryReplacement": "={{ [($('Create Video').first().json.version_id) ?? null, (JSON.stringify({ blocking: $json.blocking || [], advisory: $json.advisory || [], words: $json.words })) ?? null, ($json.ok === true) ?? null, ($json.error || '') ?? null] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "4b1d6b4e-7589-51a3-8b4a-50ef787244ae"
+    },
+    {
+      "name": "Save Script",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        2640,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH u AS (UPDATE video_versions SET status = 'rendering', script = $2::jsonb, gate_report = $3::jsonb, updated_at = now() WHERE id = $1 RETURNING id),\ns AS (INSERT INTO video_sources (version_id, source_id, marker) SELECT $1, (r->>'source_id')::bigint, r->>'marker'\n      FROM jsonb_array_elements($4::jsonb) r WHERE r->>'source_id' IS NOT NULL ON CONFLICT DO NOTHING RETURNING 1),\nc AS (INSERT INTO claims (version_id, section_no, text, markers, status)\n      SELECT $1, (c->>'section_no')::int, c->>'text', ARRAY(SELECT jsonb_array_elements_text(c->'markers')), c->>'status'\n      FROM jsonb_array_elements($5::jsonb) c RETURNING 1)\nSELECT (SELECT count(*) FROM u) AS versions, (SELECT count(*) FROM s) AS sources, (SELECT count(*) FROM c) AS claims;",
+        "options": {
+          "queryReplacement": "={{ [($('Create Video').first().json.version_id) ?? null, (JSON.stringify($json.script)) ?? null, (JSON.stringify({ advisory: $json.advisory, words: $json.words, narration_chars: $json.narration_chars, revised: $json.revised })) ?? null, (JSON.stringify($json.references)) ?? null, (JSON.stringify($json.claims)) ?? null] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "c13b626a-c8d7-56f4-8d6d-2aa407c3eb1b"
+    },
+    {
+      "name": "Produce Video",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2880,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__WF_VIDEO__"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "config": "={{ $('Config').first().json }}",
+            "gate": "={{ $('Build Script').first().json }}",
+            "version_id": "={{ $('Create Video').first().json.version_id }}",
+            "video_version": "={{ $('Create Video').first().json.video_version }}",
+            "topic_key": "={{ $('Create Video').first().json.topic_key }}",
+            "attempt": "={{ $json.next_attempt || 1 }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "bb76cb86-c9a4-525b-848b-4c566fff7695"
+    },
+    {
+      "name": "Video Result",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        3120,
+        0
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "done",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "done",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "done"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "qa_failed",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "qa_failed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "qa_failed"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "e434a0b9-28ca-5e6f-8a9d-8846a78ddb62"
+    },
+    {
+      "name": "Record Render",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        3360,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH r AS (INSERT INTO video_renders (version_id, attempt, job_id, status, qa, tts_provider, render_seconds) VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7)\n           ON CONFLICT (version_id, attempt) DO UPDATE SET status = EXCLUDED.status, qa = EXCLUDED.qa RETURNING id),\nx AS (UPDATE video_versions SET status = 'in_review', updated_at = now() WHERE id = $1 RETURNING video_id, version)\nSELECT v.title, x.version AS video_version, $8::text AS detail FROM (SELECT 1) one LEFT JOIN x x ON true LEFT JOIN videos v ON v.id = x.video_id;",
+        "options": {
+          "queryReplacement": "={{ [($('Create Video').first().json.version_id) ?? null, ($json.attempt) ?? null, ($json.job_id) ?? null, ($json.status) ?? null, (JSON.stringify({ qa_result: $json.qa_result, files: $json.files, transcript_source: $json.transcript_source, tts_fallback_reason: $json.tts_fallback_reason })) ?? null, ($json.tts_provider) ?? null, ($json.render_seconds) ?? null, ($json.error || ('QA ' + ($json.qa_result || 'failed'))) ?? null] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "6c72af39-7ce1-5695-8e5d-af8383a5d75d"
+    },
+    {
+      "name": "Record Held",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        3360,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH r AS (INSERT INTO video_renders (version_id, attempt, job_id, status, qa, tts_provider, render_seconds) VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7)\n           ON CONFLICT (version_id, attempt) DO UPDATE SET status = EXCLUDED.status, qa = EXCLUDED.qa RETURNING id),\nx AS (UPDATE video_versions SET status = 'failed', failure = jsonb_build_object('reason', 'qa_failed', 'detail', $8::text), updated_at = now() WHERE id = $1 RETURNING video_id, version)\nSELECT v.title, x.version AS video_version, $8::text AS detail FROM (SELECT 1) one LEFT JOIN x x ON true LEFT JOIN videos v ON v.id = x.video_id;",
+        "options": {
+          "queryReplacement": "={{ [($('Create Video').first().json.version_id) ?? null, ($json.attempt) ?? null, ($json.job_id) ?? null, ($json.status) ?? null, (JSON.stringify({ qa_result: $json.qa_result, files: $json.files, transcript_source: $json.transcript_source, tts_fallback_reason: $json.tts_fallback_reason })) ?? null, ($json.tts_provider) ?? null, ($json.render_seconds) ?? null, ($json.error || ('QA ' + ($json.qa_result || 'failed'))) ?? null] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "718f3e8b-d0f0-5c8f-865f-08c7ef10fde2"
+    },
+    {
+      "name": "Build Review Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: shared email kit, prepended to every node that writes an email — one look, deterministic HTML, no external images.\n// email-kit.js — inline styles, nested tables, a centred 640px card (the GymRamp kit's\n// approach, in the radiography colours). Everything interpolated is escaped.\n\nconst KIT = { navy: '#0B1F33', accent: '#0B6E6E', soft: '#D7F2F1', text: '#1B2733', muted: '#5B6673', rule: '#E4E8EE', page: '#F2F4F7', warn: '#B26A00', bad: '#B3261E' };\nconst FONT = \"font-family:Helvetica,Arial,sans-serif;\";\nconst esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst para = (t, style = '') => '<p style=\"' + FONT + 'margin:0 0 12px;color:' + KIT.text + ';font-size:15px;line-height:1.5;' + style + '\">' + t + '</p>';\nconst heading = (t) => '<h2 style=\"' + FONT + 'margin:24px 0 8px;color:' + KIT.navy + ';font-size:17px;\">' + esc(t) + '</h2>';\nconst list = (items) => items.length\n  ? '<ul style=\"' + FONT + 'margin:0 0 12px;padding-left:20px;color:' + KIT.text + ';font-size:14px;line-height:1.5;\">' + items.map((i) => '<li style=\"margin:0 0 6px;\">' + i + '</li>').join('') + '</ul>'\n  : para('None.', 'color:' + KIT.muted + ';');\nconst button = (href, label) => '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:16px 0;\"><tr><td style=\"background:' + KIT.accent +\n  ';border-radius:6px;\"><a href=\"' + esc(href) + '\" style=\"' + FONT + 'display:inline-block;padding:12px 22px;color:#FFFFFF;font-weight:bold;text-decoration:none;font-size:15px;\">' + esc(label) + '</a></td></tr></table>';\nconst banner = (t, colour) => '<div style=\"' + FONT + 'background:' + colour + ';color:#FFFFFF;padding:10px 14px;border-radius:6px;margin:0 0 16px;font-size:14px;font-weight:bold;\">' + esc(t) + '</div>';\n\nfunction page(title, body) {\n  return '<!doctype html><html><body style=\"margin:0;padding:0;background:' + KIT.page + ';\">' +\n    '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:' + KIT.page + ';\"><tr><td align=\"center\" style=\"padding:24px 12px;\">' +\n    '<table role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:640px;width:100%;background:#FFFFFF;border-radius:10px;border:1px solid ' + KIT.rule + ';\">' +\n    '<tr><td style=\"background:' + KIT.navy + ';padding:18px 24px;border-radius:10px 10px 0 0;\"><div style=\"' + FONT + 'color:#7FE0DD;font-size:12px;letter-spacing:1px;font-weight:bold;\">AI × RADIOGRAPHY · YT AUTOPILOT</div>' +\n    '<div style=\"' + FONT + 'color:#FFFFFF;font-size:20px;font-weight:bold;margin-top:6px;\">' + esc(title) + '</div></td></tr>' +\n    '<tr><td style=\"padding:20px 24px;\">' + body + '</td></tr></table></td></tr></table></body></html>';\n}\n\n// Why Code: shared helper, prepended to the nodes that need it — the review email shows the exact description the upload will send.\n// description-lib.js — the YouTube title, description and tags, computed in ONE place.\n//\n// Prepended (not a node of its own) to \"Build Description\" (YT · Upload) and to\n// \"Build Review Message\" (YT · Autopilot), so what the reviewer approves is byte-for-byte\n// what is uploaded. The ElevenLabs credit is added only when ElevenLabs voiced the video:\n// an unconditional line would credit a vendor that had nothing to do with an edge-tts run.\n\n// YouTube rejects < and > in a title or description, and study titles carry them (\"<5 mSv\").\nconst noAngles = (t) => String(t).replace(/</g, '‹').replace(/>/g, '›');\n\nfunction describe(gate, ttsProvider, attribution) {\n  const seo = (gate.script && gate.script.seo) || {};\n  const title = String(seo.title || gate.script.title || 'Untitled').replace(/\\s+/g, ' ').trim().slice(0, 100);\n  const refs = (gate.references || []).map((r) => r.n + '. ' + r.citation + (r.url ? ' ' + r.url : ''));\n  let description = String(seo.description || '').trim();\n  if (refs.length) description += '\\n\\nSources:\\n' + refs.join('\\n');\n  if (ttsProvider === 'elevenlabs' && String(attribution || '').trim()) description += '\\n\\n' + attribution.trim();\n  const tags = [];\n  let len = 0;\n  for (const t of Array.isArray(seo.tags) ? seo.tags : []) {\n    const tag = String(t).replace(/[<>,]/g, '').trim();\n    if (!tag || len + tag.length + 1 > 450) continue;\n    tags.push(tag);\n    len += tag.length + 1;\n  }\n  return { title: noAngles(title), description: noAngles(description).slice(0, 4900), tags };\n}\n\n// Why Code: assembles the review email from four upstream nodes; email-kit.js and description-lib.js are prepended at build time.\n// n8n Code node: \"Build Review Message\"   (YT · Autopilot)\n//\n// Everything a reviewer needs to approve without opening n8n: the preview video\n// (attached by the Gmail node), which voice was used and why, the QA result, every\n// claim with its source, the statements worth a second look, and the YouTube title and\n// description exactly as they will be uploaded. The button opens the Wait form behind\n// basic auth; it uses the public n8n URL, so it works from a phone.\n\nconst cfg = $('Config').first().json;\nconst v = $('Create Video').first().json;\nconst gate = $('Build Script').first().json;\nconst video = $('Produce Video').last().json;\nconst d = describe(gate, video.tts_provider, cfg.runtime.tts_attribution_text);\nconst byMarker = new Map((gate.references || []).map((r) => [r.marker, r]));\n\nconst voice = video.tts_provider === 'elevenlabs'\n  ? 'ElevenLabs'\n  : 'edge-tts (free fallback)' + (video.tts_fallback_reason ? ' — ElevenLabs was not used: ' + video.tts_fallback_reason : '');\nconst qa = 'QA ' + esc(video.qa_result || 'n/a') + ' on attempt ' + esc(video.attempt) +\n  (video.transcript_source === 'tts_timings' ? ' (narration check used the voice\\'s own timings, not an independent transcript)' : '') +\n  (video.render_seconds ? ' · rendered in ' + Math.round(video.render_seconds) + ' s' : '');\n\nconst claims = (gate.claims || []).map((c) => esc(c.text) + ' <span style=\"color:' + KIT.muted + ';\">— ' +\n  (c.markers || []).map((m) => esc((byMarker.get(m) || {}).citation || m)).join('; ') + ' · ' + esc(c.status) + '</span>');\nconst advisory = (gate.advisory || []).map((a) => '<b>' + esc(a.code) + '</b>: ' + esc(a.detail || a.quote || ''));\nconst refs = (gate.references || []).map((r) => esc(r.n + '. ' + r.citation) + (r.url ? ' <a href=\"' + esc(r.url) + '\">' + esc(r.url) + '</a>' : ''));\n\nconst body =\n  para('A new video is ready for your review. The 960×540 preview is attached. Nothing has been uploaded.') +\n  para('<b>Voice:</b> ' + esc(voice) + '<br><b>Checks:</b> ' + qa) +\n  button($execution.resumeFormUrl, 'Approve, request changes or regenerate') +\n  para('The form asks for the review login. Approving uploads the video to YouTube as <b>private</b>.', 'color:' + KIT.muted + ';font-size:13px;') +\n  heading('YouTube title') + para(esc(d.title)) +\n  heading('YouTube description') + para(esc(d.description).replace(/\\n/g, '<br>'), 'font-size:13px;') +\n  heading('Statements worth a second look') + list(advisory) +\n  heading('Every claim and its source') + list(claims) +\n  heading('Sources') + list(refs);\n\nreturn [{\n  json: { subject: 'Review: ' + (gate.script.title || v.title) + ' (v' + v.video_version + ')', html: page('Ready for your review', body) },\n  pairedItem: { item: 0 },\n}];\n"
+      },
+      "id": "4d9ef7f7-e7c5-59f3-88c7-f951990206ed"
+    },
+    {
+      "name": "Download Preview",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3840,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $('Produce Video').last().json.files.preview_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "65cc5e1f-a269-5697-8165-f519e0c7a28f"
+    },
+    {
+      "name": "Email · Review",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        4080,
+        0
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "sendTo": "you@example.com",
+        "subject": "={{ $('Build Review Message').first().json.subject }}",
+        "emailType": "html",
+        "message": "={{ $('Build Review Message').first().json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "YT Autopilot",
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "data"
+              }
+            ]
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "id": "d80facc5-1a80-5118-8457-a177c35f98ba"
+    },
+    {
+      "name": "Email · Review (no preview)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        4080,
+        300
+      ],
+      "parameters": {
+        "sendTo": "you@example.com",
+        "subject": "={{ $('Build Review Message').first().json.subject }}",
+        "emailType": "html",
+        "message": "={{ '<p><b>The preview could not be attached</b> (' + (($json.error && $json.error.message) || 'download failed') + '). The video was rendered and passed QA.</p>' + $('Build Review Message').first().json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "YT Autopilot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "id": "e43d168b-79f9-5308-82f2-bcc2eab2593e"
+    },
+    {
+      "name": "Wait For Decision",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4320,
+        0
+      ],
+      "webhookId": "81f525a2-f552-5977-84ba-617c4fbff8e5",
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "basicAuth",
+        "formTitle": "YT Autopilot — video review",
+        "formDescription": "Approving uploads this video to YouTube as a private video. Request changes closes this version. Regenerate renders the video again from the same approved script.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Decision",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Approve and upload"
+                  },
+                  {
+                    "option": "Request changes"
+                  },
+                  {
+                    "option": "Regenerate video"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Comments",
+              "fieldType": "textarea",
+              "placeholder": "Optional."
+            }
+          ]
+        },
+        "limitWaitTime": true,
+        "limitType": "afterTimeInterval",
+        "resumeAmount": 6,
+        "resumeUnit": "days",
+        "responseMode": "onReceived",
+        "options": {
+          "appendAttribution": false,
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Thank you. Your decision has been recorded."
+            }
+          }
+        }
+      },
+      "id": "b14638cb-b4ff-5066-8c5b-b15ca3980712"
+    },
+    {
+      "name": "Normalize Decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4560,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: reads the form answer from either shape and turns \"no answer\" into expired, never into approval.\n// n8n Code node: \"Normalize Decision\"   (YT · Autopilot)\n//\n// Adapted from GymRamp. The Wait node resumes with the form fields at the top level (keys\n// are the field LABELS); send-and-wait would nest them under `data`, so both are read. A\n// wait that reaches its 6-day limit resumes with the item it was given — no Decision\n// field — and that is recorded as 'expired'.\n\nconst item = $input.first().json || {};\nconst data = item.data && typeof item.data === 'object' ? item.data : item;\nconst pick = (name) => {\n  const key = Object.keys(data).find((k) => k.toLowerCase().trim() === name);\n  return key ? data[key] : undefined;\n};\n\nconst raw = String(pick('decision') || '').toLowerCase();\nconst decision = raw.startsWith('approve') ? 'approve' : raw.startsWith('request') ? 'changes' : raw.startsWith('regenerate') ? 'regenerate' : 'expired';\n\nreturn [{\n  json: {\n    decision,\n    comments: String(pick('comments') || '').trim() || null,\n    status: { approve: 'approved', changes: 'changes_requested', regenerate: 'rendering', expired: 'expired' }[decision],\n  },\n  pairedItem: { item: 0 },\n}];\n"
+      },
+      "id": "039680f7-b19f-5763-8062-e958d016e51b"
+    },
+    {
+      "name": "Record Review",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        4800,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH r AS (INSERT INTO reviews (version_id, decision, comments) VALUES ($1, $2, $3) RETURNING id),\nx AS (UPDATE video_versions SET status = $4, updated_at = now() WHERE id = $1 RETURNING video_id, version)\nSELECT v.title, x.version AS video_version, $2::text AS decision, $3::text AS comments FROM (SELECT 1) one LEFT JOIN x x ON true LEFT JOIN videos v ON v.id = x.video_id;",
+        "options": {
+          "queryReplacement": "={{ [($('Create Video').first().json.version_id) ?? null, ($json.decision) ?? null, ($json.comments) ?? null, ($json.status) ?? null] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "7179cc2c-84b5-5105-8374-1ab3acd7b8c6"
+    },
+    {
+      "name": "Decision",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        5040,
+        0
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "approve",
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "approve",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "approve"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "changes",
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "changes",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "changes"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "regenerate",
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "regenerate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "regenerate"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "fb73c55c-75cd-5b74-8a3d-bc7c951df74e"
+    },
+    {
+      "name": "Upload · Call",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        5280,
+        -200
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__WF_UPLOAD__"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "config": "={{ $('Config').first().json }}",
+            "gate": "={{ $('Build Script').first().json }}",
+            "video": "={{ $('Produce Video').last().json }}"
+          },
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e989aba6-69cd-54f3-8867-72c7a2b254eb"
+    },
+    {
+      "name": "Upload OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5520,
+        -200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "7aa0f003-aeda-5a08-835a-73d722e09c50"
+    },
+    {
+      "name": "Mark Uploaded",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        5760,
+        -200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH u AS (INSERT INTO uploads (version_id, youtube_id, privacy) VALUES ($1, $2, $3) ON CONFLICT (version_id) DO NOTHING RETURNING 1),\nx AS (UPDATE video_versions SET status = 'uploaded', updated_at = now() WHERE id = $1 RETURNING video_id, version)\nSELECT v.title, x.version AS video_version, $2::text AS youtube_id FROM (SELECT 1) one LEFT JOIN x x ON true LEFT JOIN videos v ON v.id = x.video_id;",
+        "options": {
+          "queryReplacement": "={{ [($('Create Video').first().json.version_id) ?? null, ($json.youtube_id) ?? null, ($json.privacy) ?? null] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "13a0ba43-31af-5076-8036-438d3304b6b4"
+    },
+    {
+      "name": "Next Attempt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        5280,
+        200
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "n0",
+              "name": "next_attempt",
+              "value": "={{ ($('Produce Video').last().json.attempt || 1) + 1 }}",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "id": "9439a804-44a2-5079-842f-b3ed24bf15f8"
+    },
+    {
+      "name": "Mark Failed",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        3360,
+        700
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH x AS (UPDATE video_versions SET status = 'failed', failure = jsonb_build_object('detail', $2::text), updated_at = now() WHERE id = $1 RETURNING video_id, version)\nSELECT v.title, x.version AS video_version, $2::text AS detail FROM (SELECT 1) one LEFT JOIN x x ON true LEFT JOIN videos v ON v.id = x.video_id;",
+        "options": {
+          "queryReplacement": "={{ [($('Create Video').first().json.version_id) ?? null, (String(($json.error && ($json.error.message || $json.error)) || $json.reason || 'unknown error').slice(0, 1500)) ?? null] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "id": "54a5ba8c-341d-5807-8081-95453423480d"
+    },
+    {
+      "name": "Write No Video Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6000,
+        -400
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: shared email kit, prepended to every node that writes an email — one look, deterministic HTML, no external images.\n// email-kit.js — inline styles, nested tables, a centred 640px card (the GymRamp kit's\n// approach, in the radiography colours). Everything interpolated is escaped.\n\nconst KIT = { navy: '#0B1F33', accent: '#0B6E6E', soft: '#D7F2F1', text: '#1B2733', muted: '#5B6673', rule: '#E4E8EE', page: '#F2F4F7', warn: '#B26A00', bad: '#B3261E' };\nconst FONT = \"font-family:Helvetica,Arial,sans-serif;\";\nconst esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst para = (t, style = '') => '<p style=\"' + FONT + 'margin:0 0 12px;color:' + KIT.text + ';font-size:15px;line-height:1.5;' + style + '\">' + t + '</p>';\nconst heading = (t) => '<h2 style=\"' + FONT + 'margin:24px 0 8px;color:' + KIT.navy + ';font-size:17px;\">' + esc(t) + '</h2>';\nconst list = (items) => items.length\n  ? '<ul style=\"' + FONT + 'margin:0 0 12px;padding-left:20px;color:' + KIT.text + ';font-size:14px;line-height:1.5;\">' + items.map((i) => '<li style=\"margin:0 0 6px;\">' + i + '</li>').join('') + '</ul>'\n  : para('None.', 'color:' + KIT.muted + ';');\nconst button = (href, label) => '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:16px 0;\"><tr><td style=\"background:' + KIT.accent +\n  ';border-radius:6px;\"><a href=\"' + esc(href) + '\" style=\"' + FONT + 'display:inline-block;padding:12px 22px;color:#FFFFFF;font-weight:bold;text-decoration:none;font-size:15px;\">' + esc(label) + '</a></td></tr></table>';\nconst banner = (t, colour) => '<div style=\"' + FONT + 'background:' + colour + ';color:#FFFFFF;padding:10px 14px;border-radius:6px;margin:0 0 16px;font-size:14px;font-weight:bold;\">' + esc(t) + '</div>';\n\nfunction page(title, body) {\n  return '<!doctype html><html><body style=\"margin:0;padding:0;background:' + KIT.page + ';\">' +\n    '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:' + KIT.page + ';\"><tr><td align=\"center\" style=\"padding:24px 12px;\">' +\n    '<table role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:640px;width:100%;background:#FFFFFF;border-radius:10px;border:1px solid ' + KIT.rule + ';\">' +\n    '<tr><td style=\"background:' + KIT.navy + ';padding:18px 24px;border-radius:10px 10px 0 0;\"><div style=\"' + FONT + 'color:#7FE0DD;font-size:12px;letter-spacing:1px;font-weight:bold;\">AI × RADIOGRAPHY · YT AUTOPILOT</div>' +\n    '<div style=\"' + FONT + 'color:#FFFFFF;font-size:20px;font-weight:bold;margin-top:6px;\">' + esc(title) + '</div></td></tr>' +\n    '<tr><td style=\"padding:20px 24px;\">' + body + '</td></tr></table></td></tr></table></body></html>';\n}\n\n// Why Code: one composer for every status email; email-kit.js is prepended and __KIND__ is replaced at build time.\n// n8n Code node: \"Write … Email\"   (YT · Autopilot)\n//\n// Each email says what happened, why, and what to do next, in plain English. The input\n// is the Record/Mark node just before it, whose SQL RETURNs the fields used here, or a\n// sub-workflow's ok:false result.\n\nconst KIND = 'no_video';\nconst j = $input.first().json || {};\nconst title = j.title || j.title_hint || \"This week's video\";\nconst detail = String(j.detail || j.reason || j.error || '').trim();\nconst items = (Array.isArray(j.blocking) ? j.blocking : []).slice(0, 12).map((b) => '<b>' + esc(b.code) + '</b> (' + esc(b.where) + '): ' + esc(b.detail));\nconst T = {\n  no_video: ['No video this week', 'No video was produced this week.',\n    'Nothing was rendered or uploaded, and no voice credits were used. The next run is next week; there is nothing to do.'],\n  needs_changes: ['Script blocked before production', 'The script did not pass the claim checks, even after one automatic revision.',\n    'No voice credits were used. The next run is next week. If the same problem keeps appearing, the writer prompt needs attention.'],\n  held: ['Video held for manual review', 'The video failed its quality checks three times.',\n    'Nothing was uploaded. The QA report is on the video worker (port 8101) for this job.'],\n  uploaded: ['Uploaded to YouTube (private)', 'Your approved video is on YouTube as a private video.',\n    'Make it public in YouTube Studio when you are ready. The ElevenLabs free tier requires the credit line in the description to stay.'],\n  changes_noted: ['Changes requested', 'Your request for changes is recorded and the video was not uploaded.',\n    'This version is closed. Next week\\'s run starts a new topic.'],\n  expired: ['Review expired', 'Nobody answered the review within 6 days, so the video was not uploaded.',\n    'Nothing else happens to this version. Next week\\'s run is independent.'],\n  stopped: ['Production stopped', 'A step failed and production stopped.',\n    'Nothing was uploaded. The error is below; the n8n execution has the full detail.'],\n}[KIND];\nlet body = para(esc(T[1])) + para('<b>Video:</b> ' + esc(title) + (j.video_version ? ' (v' + esc(j.video_version) + ')' : ''));\nif (j.youtube_id) body += para('<a href=\"https://youtu.be/' + esc(j.youtube_id) + '\">https://youtu.be/' + esc(j.youtube_id) + '</a>');\nif (detail) body += heading('Why') + para(esc(detail));\nif (items.length) body += heading('What the checks found') + list(items);\nif (j.comments) body += heading('Your comments') + para(esc(j.comments));\nbody += heading('What next') + para(esc(T[2]));\nreturn [{ json: { subject: T[0] + ': ' + title, html: page(T[0], body) }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "9e1682e1-c5e9-515d-8140-24d6216ecb28"
+    },
+    {
+      "name": "Email · No Video",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        6240,
+        -400
+      ],
+      "parameters": {
+        "sendTo": "you@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "YT Autopilot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "af375c61-c74e-5157-83b4-e44ccca426bb"
+    },
+    {
+      "name": "Write Needs Changes Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6000,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: shared email kit, prepended to every node that writes an email — one look, deterministic HTML, no external images.\n// email-kit.js — inline styles, nested tables, a centred 640px card (the GymRamp kit's\n// approach, in the radiography colours). Everything interpolated is escaped.\n\nconst KIT = { navy: '#0B1F33', accent: '#0B6E6E', soft: '#D7F2F1', text: '#1B2733', muted: '#5B6673', rule: '#E4E8EE', page: '#F2F4F7', warn: '#B26A00', bad: '#B3261E' };\nconst FONT = \"font-family:Helvetica,Arial,sans-serif;\";\nconst esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst para = (t, style = '') => '<p style=\"' + FONT + 'margin:0 0 12px;color:' + KIT.text + ';font-size:15px;line-height:1.5;' + style + '\">' + t + '</p>';\nconst heading = (t) => '<h2 style=\"' + FONT + 'margin:24px 0 8px;color:' + KIT.navy + ';font-size:17px;\">' + esc(t) + '</h2>';\nconst list = (items) => items.length\n  ? '<ul style=\"' + FONT + 'margin:0 0 12px;padding-left:20px;color:' + KIT.text + ';font-size:14px;line-height:1.5;\">' + items.map((i) => '<li style=\"margin:0 0 6px;\">' + i + '</li>').join('') + '</ul>'\n  : para('None.', 'color:' + KIT.muted + ';');\nconst button = (href, label) => '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:16px 0;\"><tr><td style=\"background:' + KIT.accent +\n  ';border-radius:6px;\"><a href=\"' + esc(href) + '\" style=\"' + FONT + 'display:inline-block;padding:12px 22px;color:#FFFFFF;font-weight:bold;text-decoration:none;font-size:15px;\">' + esc(label) + '</a></td></tr></table>';\nconst banner = (t, colour) => '<div style=\"' + FONT + 'background:' + colour + ';color:#FFFFFF;padding:10px 14px;border-radius:6px;margin:0 0 16px;font-size:14px;font-weight:bold;\">' + esc(t) + '</div>';\n\nfunction page(title, body) {\n  return '<!doctype html><html><body style=\"margin:0;padding:0;background:' + KIT.page + ';\">' +\n    '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:' + KIT.page + ';\"><tr><td align=\"center\" style=\"padding:24px 12px;\">' +\n    '<table role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:640px;width:100%;background:#FFFFFF;border-radius:10px;border:1px solid ' + KIT.rule + ';\">' +\n    '<tr><td style=\"background:' + KIT.navy + ';padding:18px 24px;border-radius:10px 10px 0 0;\"><div style=\"' + FONT + 'color:#7FE0DD;font-size:12px;letter-spacing:1px;font-weight:bold;\">AI × RADIOGRAPHY · YT AUTOPILOT</div>' +\n    '<div style=\"' + FONT + 'color:#FFFFFF;font-size:20px;font-weight:bold;margin-top:6px;\">' + esc(title) + '</div></td></tr>' +\n    '<tr><td style=\"padding:20px 24px;\">' + body + '</td></tr></table></td></tr></table></body></html>';\n}\n\n// Why Code: one composer for every status email; email-kit.js is prepended and __KIND__ is replaced at build time.\n// n8n Code node: \"Write … Email\"   (YT · Autopilot)\n//\n// Each email says what happened, why, and what to do next, in plain English. The input\n// is the Record/Mark node just before it, whose SQL RETURNs the fields used here, or a\n// sub-workflow's ok:false result.\n\nconst KIND = 'needs_changes';\nconst j = $input.first().json || {};\nconst title = j.title || j.title_hint || \"This week's video\";\nconst detail = String(j.detail || j.reason || j.error || '').trim();\nconst items = (Array.isArray(j.blocking) ? j.blocking : []).slice(0, 12).map((b) => '<b>' + esc(b.code) + '</b> (' + esc(b.where) + '): ' + esc(b.detail));\nconst T = {\n  no_video: ['No video this week', 'No video was produced this week.',\n    'Nothing was rendered or uploaded, and no voice credits were used. The next run is next week; there is nothing to do.'],\n  needs_changes: ['Script blocked before production', 'The script did not pass the claim checks, even after one automatic revision.',\n    'No voice credits were used. The next run is next week. If the same problem keeps appearing, the writer prompt needs attention.'],\n  held: ['Video held for manual review', 'The video failed its quality checks three times.',\n    'Nothing was uploaded. The QA report is on the video worker (port 8101) for this job.'],\n  uploaded: ['Uploaded to YouTube (private)', 'Your approved video is on YouTube as a private video.',\n    'Make it public in YouTube Studio when you are ready. The ElevenLabs free tier requires the credit line in the description to stay.'],\n  changes_noted: ['Changes requested', 'Your request for changes is recorded and the video was not uploaded.',\n    'This version is closed. Next week\\'s run starts a new topic.'],\n  expired: ['Review expired', 'Nobody answered the review within 6 days, so the video was not uploaded.',\n    'Nothing else happens to this version. Next week\\'s run is independent.'],\n  stopped: ['Production stopped', 'A step failed and production stopped.',\n    'Nothing was uploaded. The error is below; the n8n execution has the full detail.'],\n}[KIND];\nlet body = para(esc(T[1])) + para('<b>Video:</b> ' + esc(title) + (j.video_version ? ' (v' + esc(j.video_version) + ')' : ''));\nif (j.youtube_id) body += para('<a href=\"https://youtu.be/' + esc(j.youtube_id) + '\">https://youtu.be/' + esc(j.youtube_id) + '</a>');\nif (detail) body += heading('Why') + para(esc(detail));\nif (items.length) body += heading('What the checks found') + list(items);\nif (j.comments) body += heading('Your comments') + para(esc(j.comments));\nbody += heading('What next') + para(esc(T[2]));\nreturn [{ json: { subject: T[0] + ': ' + title, html: page(T[0], body) }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "5f0274ca-fe47-5017-84a0-eec446474405"
+    },
+    {
+      "name": "Email · Needs Changes",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        6240,
+        -200
+      ],
+      "parameters": {
+        "sendTo": "you@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "YT Autopilot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "0b49da07-6e8c-5531-8e95-aaf2e7d3c14a"
+    },
+    {
+      "name": "Write Held Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6000,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: shared email kit, prepended to every node that writes an email — one look, deterministic HTML, no external images.\n// email-kit.js — inline styles, nested tables, a centred 640px card (the GymRamp kit's\n// approach, in the radiography colours). Everything interpolated is escaped.\n\nconst KIT = { navy: '#0B1F33', accent: '#0B6E6E', soft: '#D7F2F1', text: '#1B2733', muted: '#5B6673', rule: '#E4E8EE', page: '#F2F4F7', warn: '#B26A00', bad: '#B3261E' };\nconst FONT = \"font-family:Helvetica,Arial,sans-serif;\";\nconst esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst para = (t, style = '') => '<p style=\"' + FONT + 'margin:0 0 12px;color:' + KIT.text + ';font-size:15px;line-height:1.5;' + style + '\">' + t + '</p>';\nconst heading = (t) => '<h2 style=\"' + FONT + 'margin:24px 0 8px;color:' + KIT.navy + ';font-size:17px;\">' + esc(t) + '</h2>';\nconst list = (items) => items.length\n  ? '<ul style=\"' + FONT + 'margin:0 0 12px;padding-left:20px;color:' + KIT.text + ';font-size:14px;line-height:1.5;\">' + items.map((i) => '<li style=\"margin:0 0 6px;\">' + i + '</li>').join('') + '</ul>'\n  : para('None.', 'color:' + KIT.muted + ';');\nconst button = (href, label) => '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:16px 0;\"><tr><td style=\"background:' + KIT.accent +\n  ';border-radius:6px;\"><a href=\"' + esc(href) + '\" style=\"' + FONT + 'display:inline-block;padding:12px 22px;color:#FFFFFF;font-weight:bold;text-decoration:none;font-size:15px;\">' + esc(label) + '</a></td></tr></table>';\nconst banner = (t, colour) => '<div style=\"' + FONT + 'background:' + colour + ';color:#FFFFFF;padding:10px 14px;border-radius:6px;margin:0 0 16px;font-size:14px;font-weight:bold;\">' + esc(t) + '</div>';\n\nfunction page(title, body) {\n  return '<!doctype html><html><body style=\"margin:0;padding:0;background:' + KIT.page + ';\">' +\n    '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:' + KIT.page + ';\"><tr><td align=\"center\" style=\"padding:24px 12px;\">' +\n    '<table role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:640px;width:100%;background:#FFFFFF;border-radius:10px;border:1px solid ' + KIT.rule + ';\">' +\n    '<tr><td style=\"background:' + KIT.navy + ';padding:18px 24px;border-radius:10px 10px 0 0;\"><div style=\"' + FONT + 'color:#7FE0DD;font-size:12px;letter-spacing:1px;font-weight:bold;\">AI × RADIOGRAPHY · YT AUTOPILOT</div>' +\n    '<div style=\"' + FONT + 'color:#FFFFFF;font-size:20px;font-weight:bold;margin-top:6px;\">' + esc(title) + '</div></td></tr>' +\n    '<tr><td style=\"padding:20px 24px;\">' + body + '</td></tr></table></td></tr></table></body></html>';\n}\n\n// Why Code: one composer for every status email; email-kit.js is prepended and __KIND__ is replaced at build time.\n// n8n Code node: \"Write … Email\"   (YT · Autopilot)\n//\n// Each email says what happened, why, and what to do next, in plain English. The input\n// is the Record/Mark node just before it, whose SQL RETURNs the fields used here, or a\n// sub-workflow's ok:false result.\n\nconst KIND = 'held';\nconst j = $input.first().json || {};\nconst title = j.title || j.title_hint || \"This week's video\";\nconst detail = String(j.detail || j.reason || j.error || '').trim();\nconst items = (Array.isArray(j.blocking) ? j.blocking : []).slice(0, 12).map((b) => '<b>' + esc(b.code) + '</b> (' + esc(b.where) + '): ' + esc(b.detail));\nconst T = {\n  no_video: ['No video this week', 'No video was produced this week.',\n    'Nothing was rendered or uploaded, and no voice credits were used. The next run is next week; there is nothing to do.'],\n  needs_changes: ['Script blocked before production', 'The script did not pass the claim checks, even after one automatic revision.',\n    'No voice credits were used. The next run is next week. If the same problem keeps appearing, the writer prompt needs attention.'],\n  held: ['Video held for manual review', 'The video failed its quality checks three times.',\n    'Nothing was uploaded. The QA report is on the video worker (port 8101) for this job.'],\n  uploaded: ['Uploaded to YouTube (private)', 'Your approved video is on YouTube as a private video.',\n    'Make it public in YouTube Studio when you are ready. The ElevenLabs free tier requires the credit line in the description to stay.'],\n  changes_noted: ['Changes requested', 'Your request for changes is recorded and the video was not uploaded.',\n    'This version is closed. Next week\\'s run starts a new topic.'],\n  expired: ['Review expired', 'Nobody answered the review within 6 days, so the video was not uploaded.',\n    'Nothing else happens to this version. Next week\\'s run is independent.'],\n  stopped: ['Production stopped', 'A step failed and production stopped.',\n    'Nothing was uploaded. The error is below; the n8n execution has the full detail.'],\n}[KIND];\nlet body = para(esc(T[1])) + para('<b>Video:</b> ' + esc(title) + (j.video_version ? ' (v' + esc(j.video_version) + ')' : ''));\nif (j.youtube_id) body += para('<a href=\"https://youtu.be/' + esc(j.youtube_id) + '\">https://youtu.be/' + esc(j.youtube_id) + '</a>');\nif (detail) body += heading('Why') + para(esc(detail));\nif (items.length) body += heading('What the checks found') + list(items);\nif (j.comments) body += heading('Your comments') + para(esc(j.comments));\nbody += heading('What next') + para(esc(T[2]));\nreturn [{ json: { subject: T[0] + ': ' + title, html: page(T[0], body) }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "64e20ddb-bc3d-5093-86fd-a637b4199062"
+    },
+    {
+      "name": "Email · Held",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        6240,
+        0
+      ],
+      "parameters": {
+        "sendTo": "you@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "YT Autopilot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "80a0b7fa-e218-502a-8e87-a7f32eb89739"
+    },
+    {
+      "name": "Write Uploaded Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6000,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: shared email kit, prepended to every node that writes an email — one look, deterministic HTML, no external images.\n// email-kit.js — inline styles, nested tables, a centred 640px card (the GymRamp kit's\n// approach, in the radiography colours). Everything interpolated is escaped.\n\nconst KIT = { navy: '#0B1F33', accent: '#0B6E6E', soft: '#D7F2F1', text: '#1B2733', muted: '#5B6673', rule: '#E4E8EE', page: '#F2F4F7', warn: '#B26A00', bad: '#B3261E' };\nconst FONT = \"font-family:Helvetica,Arial,sans-serif;\";\nconst esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst para = (t, style = '') => '<p style=\"' + FONT + 'margin:0 0 12px;color:' + KIT.text + ';font-size:15px;line-height:1.5;' + style + '\">' + t + '</p>';\nconst heading = (t) => '<h2 style=\"' + FONT + 'margin:24px 0 8px;color:' + KIT.navy + ';font-size:17px;\">' + esc(t) + '</h2>';\nconst list = (items) => items.length\n  ? '<ul style=\"' + FONT + 'margin:0 0 12px;padding-left:20px;color:' + KIT.text + ';font-size:14px;line-height:1.5;\">' + items.map((i) => '<li style=\"margin:0 0 6px;\">' + i + '</li>').join('') + '</ul>'\n  : para('None.', 'color:' + KIT.muted + ';');\nconst button = (href, label) => '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:16px 0;\"><tr><td style=\"background:' + KIT.accent +\n  ';border-radius:6px;\"><a href=\"' + esc(href) + '\" style=\"' + FONT + 'display:inline-block;padding:12px 22px;color:#FFFFFF;font-weight:bold;text-decoration:none;font-size:15px;\">' + esc(label) + '</a></td></tr></table>';\nconst banner = (t, colour) => '<div style=\"' + FONT + 'background:' + colour + ';color:#FFFFFF;padding:10px 14px;border-radius:6px;margin:0 0 16px;font-size:14px;font-weight:bold;\">' + esc(t) + '</div>';\n\nfunction page(title, body) {\n  return '<!doctype html><html><body style=\"margin:0;padding:0;background:' + KIT.page + ';\">' +\n    '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:' + KIT.page + ';\"><tr><td align=\"center\" style=\"padding:24px 12px;\">' +\n    '<table role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:640px;width:100%;background:#FFFFFF;border-radius:10px;border:1px solid ' + KIT.rule + ';\">' +\n    '<tr><td style=\"background:' + KIT.navy + ';padding:18px 24px;border-radius:10px 10px 0 0;\"><div style=\"' + FONT + 'color:#7FE0DD;font-size:12px;letter-spacing:1px;font-weight:bold;\">AI × RADIOGRAPHY · YT AUTOPILOT</div>' +\n    '<div style=\"' + FONT + 'color:#FFFFFF;font-size:20px;font-weight:bold;margin-top:6px;\">' + esc(title) + '</div></td></tr>' +\n    '<tr><td style=\"padding:20px 24px;\">' + body + '</td></tr></table></td></tr></table></body></html>';\n}\n\n// Why Code: one composer for every status email; email-kit.js is prepended and __KIND__ is replaced at build time.\n// n8n Code node: \"Write … Email\"   (YT · Autopilot)\n//\n// Each email says what happened, why, and what to do next, in plain English. The input\n// is the Record/Mark node just before it, whose SQL RETURNs the fields used here, or a\n// sub-workflow's ok:false result.\n\nconst KIND = 'uploaded';\nconst j = $input.first().json || {};\nconst title = j.title || j.title_hint || \"This week's video\";\nconst detail = String(j.detail || j.reason || j.error || '').trim();\nconst items = (Array.isArray(j.blocking) ? j.blocking : []).slice(0, 12).map((b) => '<b>' + esc(b.code) + '</b> (' + esc(b.where) + '): ' + esc(b.detail));\nconst T = {\n  no_video: ['No video this week', 'No video was produced this week.',\n    'Nothing was rendered or uploaded, and no voice credits were used. The next run is next week; there is nothing to do.'],\n  needs_changes: ['Script blocked before production', 'The script did not pass the claim checks, even after one automatic revision.',\n    'No voice credits were used. The next run is next week. If the same problem keeps appearing, the writer prompt needs attention.'],\n  held: ['Video held for manual review', 'The video failed its quality checks three times.',\n    'Nothing was uploaded. The QA report is on the video worker (port 8101) for this job.'],\n  uploaded: ['Uploaded to YouTube (private)', 'Your approved video is on YouTube as a private video.',\n    'Make it public in YouTube Studio when you are ready. The ElevenLabs free tier requires the credit line in the description to stay.'],\n  changes_noted: ['Changes requested', 'Your request for changes is recorded and the video was not uploaded.',\n    'This version is closed. Next week\\'s run starts a new topic.'],\n  expired: ['Review expired', 'Nobody answered the review within 6 days, so the video was not uploaded.',\n    'Nothing else happens to this version. Next week\\'s run is independent.'],\n  stopped: ['Production stopped', 'A step failed and production stopped.',\n    'Nothing was uploaded. The error is below; the n8n execution has the full detail.'],\n}[KIND];\nlet body = para(esc(T[1])) + para('<b>Video:</b> ' + esc(title) + (j.video_version ? ' (v' + esc(j.video_version) + ')' : ''));\nif (j.youtube_id) body += para('<a href=\"https://youtu.be/' + esc(j.youtube_id) + '\">https://youtu.be/' + esc(j.youtube_id) + '</a>');\nif (detail) body += heading('Why') + para(esc(detail));\nif (items.length) body += heading('What the checks found') + list(items);\nif (j.comments) body += heading('Your comments') + para(esc(j.comments));\nbody += heading('What next') + para(esc(T[2]));\nreturn [{ json: { subject: T[0] + ': ' + title, html: page(T[0], body) }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "28462745-564d-5d79-819a-70df38786caf"
+    },
+    {
+      "name": "Email · Uploaded",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        6240,
+        200
+      ],
+      "parameters": {
+        "sendTo": "you@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "YT Autopilot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "e27d6f49-6de8-5503-89fb-bc09c105d2f1"
+    },
+    {
+      "name": "Write Changes Noted Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6000,
+        400
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: shared email kit, prepended to every node that writes an email — one look, deterministic HTML, no external images.\n// email-kit.js — inline styles, nested tables, a centred 640px card (the GymRamp kit's\n// approach, in the radiography colours). Everything interpolated is escaped.\n\nconst KIT = { navy: '#0B1F33', accent: '#0B6E6E', soft: '#D7F2F1', text: '#1B2733', muted: '#5B6673', rule: '#E4E8EE', page: '#F2F4F7', warn: '#B26A00', bad: '#B3261E' };\nconst FONT = \"font-family:Helvetica,Arial,sans-serif;\";\nconst esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst para = (t, style = '') => '<p style=\"' + FONT + 'margin:0 0 12px;color:' + KIT.text + ';font-size:15px;line-height:1.5;' + style + '\">' + t + '</p>';\nconst heading = (t) => '<h2 style=\"' + FONT + 'margin:24px 0 8px;color:' + KIT.navy + ';font-size:17px;\">' + esc(t) + '</h2>';\nconst list = (items) => items.length\n  ? '<ul style=\"' + FONT + 'margin:0 0 12px;padding-left:20px;color:' + KIT.text + ';font-size:14px;line-height:1.5;\">' + items.map((i) => '<li style=\"margin:0 0 6px;\">' + i + '</li>').join('') + '</ul>'\n  : para('None.', 'color:' + KIT.muted + ';');\nconst button = (href, label) => '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:16px 0;\"><tr><td style=\"background:' + KIT.accent +\n  ';border-radius:6px;\"><a href=\"' + esc(href) + '\" style=\"' + FONT + 'display:inline-block;padding:12px 22px;color:#FFFFFF;font-weight:bold;text-decoration:none;font-size:15px;\">' + esc(label) + '</a></td></tr></table>';\nconst banner = (t, colour) => '<div style=\"' + FONT + 'background:' + colour + ';color:#FFFFFF;padding:10px 14px;border-radius:6px;margin:0 0 16px;font-size:14px;font-weight:bold;\">' + esc(t) + '</div>';\n\nfunction page(title, body) {\n  return '<!doctype html><html><body style=\"margin:0;padding:0;background:' + KIT.page + ';\">' +\n    '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:' + KIT.page + ';\"><tr><td align=\"center\" style=\"padding:24px 12px;\">' +\n    '<table role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:640px;width:100%;background:#FFFFFF;border-radius:10px;border:1px solid ' + KIT.rule + ';\">' +\n    '<tr><td style=\"background:' + KIT.navy + ';padding:18px 24px;border-radius:10px 10px 0 0;\"><div style=\"' + FONT + 'color:#7FE0DD;font-size:12px;letter-spacing:1px;font-weight:bold;\">AI × RADIOGRAPHY · YT AUTOPILOT</div>' +\n    '<div style=\"' + FONT + 'color:#FFFFFF;font-size:20px;font-weight:bold;margin-top:6px;\">' + esc(title) + '</div></td></tr>' +\n    '<tr><td style=\"padding:20px 24px;\">' + body + '</td></tr></table></td></tr></table></body></html>';\n}\n\n// Why Code: one composer for every status email; email-kit.js is prepended and __KIND__ is replaced at build time.\n// n8n Code node: \"Write … Email\"   (YT · Autopilot)\n//\n// Each email says what happened, why, and what to do next, in plain English. The input\n// is the Record/Mark node just before it, whose SQL RETURNs the fields used here, or a\n// sub-workflow's ok:false result.\n\nconst KIND = 'changes_noted';\nconst j = $input.first().json || {};\nconst title = j.title || j.title_hint || \"This week's video\";\nconst detail = String(j.detail || j.reason || j.error || '').trim();\nconst items = (Array.isArray(j.blocking) ? j.blocking : []).slice(0, 12).map((b) => '<b>' + esc(b.code) + '</b> (' + esc(b.where) + '): ' + esc(b.detail));\nconst T = {\n  no_video: ['No video this week', 'No video was produced this week.',\n    'Nothing was rendered or uploaded, and no voice credits were used. The next run is next week; there is nothing to do.'],\n  needs_changes: ['Script blocked before production', 'The script did not pass the claim checks, even after one automatic revision.',\n    'No voice credits were used. The next run is next week. If the same problem keeps appearing, the writer prompt needs attention.'],\n  held: ['Video held for manual review', 'The video failed its quality checks three times.',\n    'Nothing was uploaded. The QA report is on the video worker (port 8101) for this job.'],\n  uploaded: ['Uploaded to YouTube (private)', 'Your approved video is on YouTube as a private video.',\n    'Make it public in YouTube Studio when you are ready. The ElevenLabs free tier requires the credit line in the description to stay.'],\n  changes_noted: ['Changes requested', 'Your request for changes is recorded and the video was not uploaded.',\n    'This version is closed. Next week\\'s run starts a new topic.'],\n  expired: ['Review expired', 'Nobody answered the review within 6 days, so the video was not uploaded.',\n    'Nothing else happens to this version. Next week\\'s run is independent.'],\n  stopped: ['Production stopped', 'A step failed and production stopped.',\n    'Nothing was uploaded. The error is below; the n8n execution has the full detail.'],\n}[KIND];\nlet body = para(esc(T[1])) + para('<b>Video:</b> ' + esc(title) + (j.video_version ? ' (v' + esc(j.video_version) + ')' : ''));\nif (j.youtube_id) body += para('<a href=\"https://youtu.be/' + esc(j.youtube_id) + '\">https://youtu.be/' + esc(j.youtube_id) + '</a>');\nif (detail) body += heading('Why') + para(esc(detail));\nif (items.length) body += heading('What the checks found') + list(items);\nif (j.comments) body += heading('Your comments') + para(esc(j.comments));\nbody += heading('What next') + para(esc(T[2]));\nreturn [{ json: { subject: T[0] + ': ' + title, html: page(T[0], body) }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "32469a8d-e193-5dcd-880a-b9344876b469"
+    },
+    {
+      "name": "Email · Changes Noted",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        6240,
+        400
+      ],
+      "parameters": {
+        "sendTo": "you@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "YT Autopilot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "dfd6239c-9a49-5d63-8881-66228f840ae4"
+    },
+    {
+      "name": "Write Expired Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6000,
+        600
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: shared email kit, prepended to every node that writes an email — one look, deterministic HTML, no external images.\n// email-kit.js — inline styles, nested tables, a centred 640px card (the GymRamp kit's\n// approach, in the radiography colours). Everything interpolated is escaped.\n\nconst KIT = { navy: '#0B1F33', accent: '#0B6E6E', soft: '#D7F2F1', text: '#1B2733', muted: '#5B6673', rule: '#E4E8EE', page: '#F2F4F7', warn: '#B26A00', bad: '#B3261E' };\nconst FONT = \"font-family:Helvetica,Arial,sans-serif;\";\nconst esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst para = (t, style = '') => '<p style=\"' + FONT + 'margin:0 0 12px;color:' + KIT.text + ';font-size:15px;line-height:1.5;' + style + '\">' + t + '</p>';\nconst heading = (t) => '<h2 style=\"' + FONT + 'margin:24px 0 8px;color:' + KIT.navy + ';font-size:17px;\">' + esc(t) + '</h2>';\nconst list = (items) => items.length\n  ? '<ul style=\"' + FONT + 'margin:0 0 12px;padding-left:20px;color:' + KIT.text + ';font-size:14px;line-height:1.5;\">' + items.map((i) => '<li style=\"margin:0 0 6px;\">' + i + '</li>').join('') + '</ul>'\n  : para('None.', 'color:' + KIT.muted + ';');\nconst button = (href, label) => '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:16px 0;\"><tr><td style=\"background:' + KIT.accent +\n  ';border-radius:6px;\"><a href=\"' + esc(href) + '\" style=\"' + FONT + 'display:inline-block;padding:12px 22px;color:#FFFFFF;font-weight:bold;text-decoration:none;font-size:15px;\">' + esc(label) + '</a></td></tr></table>';\nconst banner = (t, colour) => '<div style=\"' + FONT + 'background:' + colour + ';color:#FFFFFF;padding:10px 14px;border-radius:6px;margin:0 0 16px;font-size:14px;font-weight:bold;\">' + esc(t) + '</div>';\n\nfunction page(title, body) {\n  return '<!doctype html><html><body style=\"margin:0;padding:0;background:' + KIT.page + ';\">' +\n    '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:' + KIT.page + ';\"><tr><td align=\"center\" style=\"padding:24px 12px;\">' +\n    '<table role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:640px;width:100%;background:#FFFFFF;border-radius:10px;border:1px solid ' + KIT.rule + ';\">' +\n    '<tr><td style=\"background:' + KIT.navy + ';padding:18px 24px;border-radius:10px 10px 0 0;\"><div style=\"' + FONT + 'color:#7FE0DD;font-size:12px;letter-spacing:1px;font-weight:bold;\">AI × RADIOGRAPHY · YT AUTOPILOT</div>' +\n    '<div style=\"' + FONT + 'color:#FFFFFF;font-size:20px;font-weight:bold;margin-top:6px;\">' + esc(title) + '</div></td></tr>' +\n    '<tr><td style=\"padding:20px 24px;\">' + body + '</td></tr></table></td></tr></table></body></html>';\n}\n\n// Why Code: one composer for every status email; email-kit.js is prepended and __KIND__ is replaced at build time.\n// n8n Code node: \"Write … Email\"   (YT · Autopilot)\n//\n// Each email says what happened, why, and what to do next, in plain English. The input\n// is the Record/Mark node just before it, whose SQL RETURNs the fields used here, or a\n// sub-workflow's ok:false result.\n\nconst KIND = 'expired';\nconst j = $input.first().json || {};\nconst title = j.title || j.title_hint || \"This week's video\";\nconst detail = String(j.detail || j.reason || j.error || '').trim();\nconst items = (Array.isArray(j.blocking) ? j.blocking : []).slice(0, 12).map((b) => '<b>' + esc(b.code) + '</b> (' + esc(b.where) + '): ' + esc(b.detail));\nconst T = {\n  no_video: ['No video this week', 'No video was produced this week.',\n    'Nothing was rendered or uploaded, and no voice credits were used. The next run is next week; there is nothing to do.'],\n  needs_changes: ['Script blocked before production', 'The script did not pass the claim checks, even after one automatic revision.',\n    'No voice credits were used. The next run is next week. If the same problem keeps appearing, the writer prompt needs attention.'],\n  held: ['Video held for manual review', 'The video failed its quality checks three times.',\n    'Nothing was uploaded. The QA report is on the video worker (port 8101) for this job.'],\n  uploaded: ['Uploaded to YouTube (private)', 'Your approved video is on YouTube as a private video.',\n    'Make it public in YouTube Studio when you are ready. The ElevenLabs free tier requires the credit line in the description to stay.'],\n  changes_noted: ['Changes requested', 'Your request for changes is recorded and the video was not uploaded.',\n    'This version is closed. Next week\\'s run starts a new topic.'],\n  expired: ['Review expired', 'Nobody answered the review within 6 days, so the video was not uploaded.',\n    'Nothing else happens to this version. Next week\\'s run is independent.'],\n  stopped: ['Production stopped', 'A step failed and production stopped.',\n    'Nothing was uploaded. The error is below; the n8n execution has the full detail.'],\n}[KIND];\nlet body = para(esc(T[1])) + para('<b>Video:</b> ' + esc(title) + (j.video_version ? ' (v' + esc(j.video_version) + ')' : ''));\nif (j.youtube_id) body += para('<a href=\"https://youtu.be/' + esc(j.youtube_id) + '\">https://youtu.be/' + esc(j.youtube_id) + '</a>');\nif (detail) body += heading('Why') + para(esc(detail));\nif (items.length) body += heading('What the checks found') + list(items);\nif (j.comments) body += heading('Your comments') + para(esc(j.comments));\nbody += heading('What next') + para(esc(T[2]));\nreturn [{ json: { subject: T[0] + ': ' + title, html: page(T[0], body) }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "595a7e4e-49ee-5402-8e18-61edbd49b423"
+    },
+    {
+      "name": "Email · Expired",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        6240,
+        600
+      ],
+      "parameters": {
+        "sendTo": "you@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "YT Autopilot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "96089205-17f3-52d6-83ef-7a54f5b013f9"
+    },
+    {
+      "name": "Write Stopped Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6000,
+        800
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: shared email kit, prepended to every node that writes an email — one look, deterministic HTML, no external images.\n// email-kit.js — inline styles, nested tables, a centred 640px card (the GymRamp kit's\n// approach, in the radiography colours). Everything interpolated is escaped.\n\nconst KIT = { navy: '#0B1F33', accent: '#0B6E6E', soft: '#D7F2F1', text: '#1B2733', muted: '#5B6673', rule: '#E4E8EE', page: '#F2F4F7', warn: '#B26A00', bad: '#B3261E' };\nconst FONT = \"font-family:Helvetica,Arial,sans-serif;\";\nconst esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst para = (t, style = '') => '<p style=\"' + FONT + 'margin:0 0 12px;color:' + KIT.text + ';font-size:15px;line-height:1.5;' + style + '\">' + t + '</p>';\nconst heading = (t) => '<h2 style=\"' + FONT + 'margin:24px 0 8px;color:' + KIT.navy + ';font-size:17px;\">' + esc(t) + '</h2>';\nconst list = (items) => items.length\n  ? '<ul style=\"' + FONT + 'margin:0 0 12px;padding-left:20px;color:' + KIT.text + ';font-size:14px;line-height:1.5;\">' + items.map((i) => '<li style=\"margin:0 0 6px;\">' + i + '</li>').join('') + '</ul>'\n  : para('None.', 'color:' + KIT.muted + ';');\nconst button = (href, label) => '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:16px 0;\"><tr><td style=\"background:' + KIT.accent +\n  ';border-radius:6px;\"><a href=\"' + esc(href) + '\" style=\"' + FONT + 'display:inline-block;padding:12px 22px;color:#FFFFFF;font-weight:bold;text-decoration:none;font-size:15px;\">' + esc(label) + '</a></td></tr></table>';\nconst banner = (t, colour) => '<div style=\"' + FONT + 'background:' + colour + ';color:#FFFFFF;padding:10px 14px;border-radius:6px;margin:0 0 16px;font-size:14px;font-weight:bold;\">' + esc(t) + '</div>';\n\nfunction page(title, body) {\n  return '<!doctype html><html><body style=\"margin:0;padding:0;background:' + KIT.page + ';\">' +\n    '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:' + KIT.page + ';\"><tr><td align=\"center\" style=\"padding:24px 12px;\">' +\n    '<table role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:640px;width:100%;background:#FFFFFF;border-radius:10px;border:1px solid ' + KIT.rule + ';\">' +\n    '<tr><td style=\"background:' + KIT.navy + ';padding:18px 24px;border-radius:10px 10px 0 0;\"><div style=\"' + FONT + 'color:#7FE0DD;font-size:12px;letter-spacing:1px;font-weight:bold;\">AI × RADIOGRAPHY · YT AUTOPILOT</div>' +\n    '<div style=\"' + FONT + 'color:#FFFFFF;font-size:20px;font-weight:bold;margin-top:6px;\">' + esc(title) + '</div></td></tr>' +\n    '<tr><td style=\"padding:20px 24px;\">' + body + '</td></tr></table></td></tr></table></body></html>';\n}\n\n// Why Code: one composer for every status email; email-kit.js is prepended and __KIND__ is replaced at build time.\n// n8n Code node: \"Write … Email\"   (YT · Autopilot)\n//\n// Each email says what happened, why, and what to do next, in plain English. The input\n// is the Record/Mark node just before it, whose SQL RETURNs the fields used here, or a\n// sub-workflow's ok:false result.\n\nconst KIND = 'stopped';\nconst j = $input.first().json || {};\nconst title = j.title || j.title_hint || \"This week's video\";\nconst detail = String(j.detail || j.reason || j.error || '').trim();\nconst items = (Array.isArray(j.blocking) ? j.blocking : []).slice(0, 12).map((b) => '<b>' + esc(b.code) + '</b> (' + esc(b.where) + '): ' + esc(b.detail));\nconst T = {\n  no_video: ['No video this week', 'No video was produced this week.',\n    'Nothing was rendered or uploaded, and no voice credits were used. The next run is next week; there is nothing to do.'],\n  needs_changes: ['Script blocked before production', 'The script did not pass the claim checks, even after one automatic revision.',\n    'No voice credits were used. The next run is next week. If the same problem keeps appearing, the writer prompt needs attention.'],\n  held: ['Video held for manual review', 'The video failed its quality checks three times.',\n    'Nothing was uploaded. The QA report is on the video worker (port 8101) for this job.'],\n  uploaded: ['Uploaded to YouTube (private)', 'Your approved video is on YouTube as a private video.',\n    'Make it public in YouTube Studio when you are ready. The ElevenLabs free tier requires the credit line in the description to stay.'],\n  changes_noted: ['Changes requested', 'Your request for changes is recorded and the video was not uploaded.',\n    'This version is closed. Next week\\'s run starts a new topic.'],\n  expired: ['Review expired', 'Nobody answered the review within 6 days, so the video was not uploaded.',\n    'Nothing else happens to this version. Next week\\'s run is independent.'],\n  stopped: ['Production stopped', 'A step failed and production stopped.',\n    'Nothing was uploaded. The error is below; the n8n execution has the full detail.'],\n}[KIND];\nlet body = para(esc(T[1])) + para('<b>Video:</b> ' + esc(title) + (j.video_version ? ' (v' + esc(j.video_version) + ')' : ''));\nif (j.youtube_id) body += para('<a href=\"https://youtu.be/' + esc(j.youtube_id) + '\">https://youtu.be/' + esc(j.youtube_id) + '</a>');\nif (detail) body += heading('Why') + para(esc(detail));\nif (items.length) body += heading('What the checks found') + list(items);\nif (j.comments) body += heading('Your comments') + para(esc(j.comments));\nbody += heading('What next') + para(esc(T[2]));\nreturn [{ json: { subject: T[0] + ': ' + title, html: page(T[0], body) }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "6e4f33fa-d3ea-5474-8dd7-86508ed704f2"
+    },
+    {
+      "name": "Email · Stopped",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        6240,
+        800
+      ],
+      "parameters": {
+        "sendTo": "you@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "YT Autopilot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "e202253d-28f7-5baa-8bd0-9cffd9cd59c7"
+    }
+  ],
+  "connections": {
+    "Write No Video Email": {
+      "main": [
+        [
+          {
+            "node": "Email · No Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Needs Changes Email": {
+      "main": [
+        [
+          {
+            "node": "Email · Needs Changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Held Email": {
+      "main": [
+        [
+          {
+            "node": "Email · Held",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Uploaded Email": {
+      "main": [
+        [
+          {
+            "node": "Email · Uploaded",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Changes Noted Email": {
+      "main": [
+        [
+          {
+            "node": "Email · Changes Noted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Expired Email": {
+      "main": [
+        [
+          {
+            "node": "Email · Expired",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Stopped Email": {
+      "main": [
+        [
+          {
+            "node": "Email · Stopped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly 09:00": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Pick Topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Topic": {
+      "main": [
+        [
+          {
+            "node": "Topic OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Topic OK?": {
+      "main": [
+        [
+          {
+            "node": "Create Video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write No Video Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Video": {
+      "main": [
+        [
+          {
+            "node": "Research",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write Stopped Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research": {
+      "main": [
+        [
+          {
+            "node": "Research OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Research OK?": {
+      "main": [
+        [
+          {
+            "node": "Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analysis": {
+      "main": [
+        [
+          {
+            "node": "Produce?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Produce?": {
+      "main": [
+        [
+          {
+            "node": "Build Script",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Not Produced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Not Produced": {
+      "main": [
+        [
+          {
+            "node": "Write No Video Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Script": {
+      "main": [
+        [
+          {
+            "node": "Script Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Script Passed?": {
+      "main": [
+        [
+          {
+            "node": "Save Script",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Gate Blocked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Gate Blocked": {
+      "main": [
+        [
+          {
+            "node": "Write Needs Changes Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Script": {
+      "main": [
+        [
+          {
+            "node": "Produce Video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Produce Video": {
+      "main": [
+        [
+          {
+            "node": "Video Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Result": {
+      "main": [
+        [
+          {
+            "node": "Record Render",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Held",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Render": {
+      "main": [
+        [
+          {
+            "node": "Build Review Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Held": {
+      "main": [
+        [
+          {
+            "node": "Write Held Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Review Message": {
+      "main": [
+        [
+          {
+            "node": "Download Preview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Preview": {
+      "main": [
+        [
+          {
+            "node": "Email · Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email · Review (no preview)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email · Review (no preview)": {
+      "main": [
+        [
+          {
+            "node": "Wait For Decision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email · Review": {
+      "main": [
+        [
+          {
+            "node": "Wait For Decision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait For Decision": {
+      "main": [
+        [
+          {
+            "node": "Normalize Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Decision": {
+      "main": [
+        [
+          {
+            "node": "Record Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Review": {
+      "main": [
+        [
+          {
+            "node": "Decision",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision": {
+      "main": [
+        [
+          {
+            "node": "Upload · Call",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write Changes Noted Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Next Attempt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write Expired Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Next Attempt": {
+      "main": [
+        [
+          {
+            "node": "Produce Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload · Call": {
+      "main": [
+        [
+          {
+            "node": "Upload OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload OK?": {
+      "main": [
+        [
+          {
+            "node": "Mark Uploaded",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Uploaded": {
+      "main": [
+        [
+          {
+            "node": "Write Uploaded Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Failed": {
+      "main": [
+        [
+          {
+            "node": "Write Stopped Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "__WF_ERRORS__",
+    "timezone": "Africa/Lagos",
+    "executionTimeout": -1
+  },
+  "meta": {
+    "description": "Weekly AI × radiography video, GymRamp style. Pick topic → research → analyse → script + claim gate → render (8101, radiography brand) → review email (preview attached) → wait for approval → private YouTube upload. Spec: workflows/yt-cross-domain-autopilot/SPEC-gymramp-style.md"
+  }
+}

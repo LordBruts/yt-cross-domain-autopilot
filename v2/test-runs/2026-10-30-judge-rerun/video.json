@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "status": "failed",
+  "job_id": "ai-context-repeat-ctpa-v900-a1",
+  "attempt": 1,
+  "qa_result": null,
+  "tts_provider": "elevenlabs",
+  "tts_fallback_reason": null,
+  "transcript_source": "scribe",
+  "render_seconds": null,
+  "error": "storyboard build failed, see render/storyboard.log",
+  "files": {
+    "final_url": null,
+    "preview_url": null,
+    "thumbnail_url": null,
+    "storyboard_url": null,
+    "qa_url": null
+  }
+}

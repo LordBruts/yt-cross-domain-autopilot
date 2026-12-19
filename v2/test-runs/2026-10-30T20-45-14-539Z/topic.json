@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "reason": null,
+  "topic_key": "ai-context-imaging-workflow-governance",
+  "title_hint": "AI in Radiography: Context Before Automation",
+  "angle": "Before introducing AI into imaging workflows, examine whether the system has the enterprise context and governance needed for the task. Use repeat CTPA decisions and imaging-order self-interpretation as examples of why workflow rules and clinical oversight matter.",
+  "ai_side": "Most surveyed organizations report limited AI returns, with only 16% reporting transformative value. The archive attributes this gap partly to missing enterprise context and notes that only 12% have AI agents in production.",
+  "radiography_side": "Repeat CTPA after an initial negative pulmonary embolism study may have limited diagnostic value in emergency-department patients, while a separate analysis calls for stricter rules around self-interpretation of imaging orders.",
+  "search_terms": [
+    "enterprise context artificial intelligence healthcare",
+    "AI governance radiology workflow",
+    "repeat CTPA negative pulmonary embolism",
+    "self-interpretation imaging orders",
+    "clinical AI implementation radiography"
+  ],
+  "archive_items": [
+    {
+      "n": 3,
+      "title": "Creating AI value with enterprise context",
+      "source": "MIT Technology Review (AI)",
+      "url": "https://www.technologyreview.com/2026/10/28/1147709/creating-ai-value-with-enterprise-context/",
+      "category": "ai",
+      "published": "2026-10-28",
+      "key_findings": "An MIT Technology Review Insights poll found that while every surveyed organization uses AI to some degree, only 16% are extracting transformative value. Forty percent report moderate gains in specific tasks or teams, 21% report meaningful gains, and 23% report minimal or no returns. Thirty-eight percent of companies are still piloting AI use cases, 35% are using tools like copilots or chat assistants to assist employees, only 12% have AI agents in production, and 3% use AI to do most of the work in key processes. Prukalpa Sankar, co-founder of Atlan, is quoted saying the missing layer is context and compares AI without a context layer to hiring the smartest intern while blindfolding them.",
+      "takeaway": "Most enterprises are seeing limited AI returns because models lack enterprise context, with only 16% reporting transformative value from their AI deployments."
+    },
+    {
+      "n": 12,
+      "title": "Study questions value of repeat CT exams after initial scan shows up negative for pulmonary embolism",
+      "source": "Radiology Business",
+      "url": "https://radiologybusiness.com/topics/medical-imaging/computed-tomography-ct/study-questions-value-repeat-ct-exams-after-initial-scan-shows-negative-pulmonary-embolism",
+      "category": "radiography",
+      "published": "2026-09-14",
+      "key_findings": "The article text provides no specific figures, patient numbers, or effect sizes. It states only that repeat CTPA after an initial negative exam may have limited diagnostic value for ED patients, per research in Emergency Radiology.",
+      "takeaway": "Repeating CTPA after an initial negative pulmonary embolism study may offer limited diagnostic value in ED patients, though the article provides no quantitative detail."
+    },
+    {
+      "n": 13,
+      "title": "Radiology experts call for stricter rules around self-interpretation of imaging orders",
+      "source": "Radiology Business",
+      "url": "https://radiologybusiness.com/topics/healthcare-management/healthcare-policy/radiology-experts-call-stricter-rules-around-self-interpretation-imaging-orders",
+      "category": "radiography",
+      "published": "2026-09-01",
+      "key_findings": "The article text does not provide specific findings, data, or arguments beyond stating that the researchers make their case for stricter rules.",
+      "takeaway": "A new JACR analysis from Neiman Health Policy Institute argues for stricter rules on self-interpretation of imaging orders, though specifics are not reported in this summary."
+    }
+  ]
+}

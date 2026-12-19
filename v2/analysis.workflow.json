@@ -1,0 +1,190 @@
+{
+  "name": "YT · Evidence Analysis",
+  "nodes": [
+    {
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c399f881-19f9-54c5-847f-9397af1db355"
+    },
+    {
+      "name": "Analyse Evidence",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Topic: {{ $('Start').first().json.topic.title_hint.replace(/[{}]/g, '') }}\nAngle proposed: {{ $('Start').first().json.topic.angle.replace(/[{}]/g, '') }}\n\nEvidence pack:\n{{ $('Start').first().json.evidence.map((e) => e.marker + ' [' + e.kind + ', ' + e.design + ', ' + e.year + '] ' + e.citation + ' — ' + e.summary).join('\\n\\n').replace(/[{}]/g, '') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You grade an evidence pack for one educational video about AI and radiography.\n\nFor each item in the pack, give its marker exactly as written and a relevance: high if it directly supports a point the video would make about this topic, medium if it supports background, low if it is off-topic or too weak to cite.\n\nThen give the angle the video should take, in one sentence, and a short rationale.\n\nJudge only what the item text says. Do not assume results that are not stated. A news item can show that something happened; only a study can show whether it works."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "id": "4d18c790-d9f4-569e-85d2-522e0163375f"
+    },
+    {
+      "name": "Analyse Evidence · Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        160,
+        220
+      ],
+      "parameters": {
+        "model": "openai/gpt-5.6-luna",
+        "options": {
+          "temperature": 0.2,
+          "timeout": 240000,
+          "maxRetries": 2
+        }
+      },
+      "id": "b10ca623-6914-5b7f-8908-b0a95407781e"
+    },
+    {
+      "name": "Analyse Evidence · Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        360,
+        220
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "autoFix": true,
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"sources\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"marker\": {\n            \"type\": \"string\"\n          },\n          \"relevance\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"high\",\n              \"medium\",\n              \"low\"\n            ]\n          }\n        },\n        \"required\": [\n          \"marker\",\n          \"relevance\"\n        ],\n        \"additionalProperties\": false\n      }\n    },\n    \"angle\": {\n      \"type\": \"string\"\n    },\n    \"rationale\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"sources\",\n    \"angle\",\n    \"rationale\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "id": "03daf365-8f66-55fd-8da6-bdbb424a04f4"
+    },
+    {
+      "name": "Analyse Evidence · Fixer",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        360,
+        420
+      ],
+      "parameters": {
+        "model": "openai/gpt-5.4-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "dc1bfde8-2924-5843-8c45-ab0ef2cb7e4b"
+    },
+    {
+      "name": "Apply Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: applies the production policy in code, not in the prompt — the model proposes relevance, code decides.\n// n8n Code node: \"Apply Analysis\"   (YT · Evidence Analysis)\n//\n// Adapted from GymRamp's apply-analysis.js. A marker the model invents is ignored. A video\n// is produced only with at least `min_relevant_sources` relevant items, at least one of them\n// a study: news alone can say something happened, not whether it works.\n\nconst start = $('Start').first().json;\nconst min = Number(start.config.runtime.min_relevant_sources || 3);\nconst evidence = start.evidence || [];\nconst known = new Map(evidence.map((e) => [e.marker, e]));\nconst raw = $input.first().json || {};\nconst a = raw.output && typeof raw.output === 'object' ? raw.output : raw;\n\nconst relevant = [];\nfor (const s of Array.isArray(a.sources) ? a.sources : []) {\n  const m = String((s && s.marker) || '').toUpperCase().trim();\n  if (known.has(m) && ['high', 'medium'].includes(String(s.relevance)) && !relevant.includes(m)) relevant.push(m);\n}\nconst hasStudy = relevant.some((m) => m.startsWith('E'));\nconst produce = relevant.length >= min && hasStudy;\nconst reason = produce\n  ? relevant.length + ' relevant sources, ' + relevant.filter((m) => m.startsWith('E')).length + ' of them studies'\n  : !hasStudy\n    ? 'no relevant study supports this topic (' + relevant.length + ' relevant items, all news)'\n    : 'only ' + relevant.length + ' relevant sources; at least ' + min + ' are required';\n\nreturn [{\n  json: {\n    ok: true,\n    produce,\n    reason,\n    relevant_markers: relevant,\n    angle: String(a.angle || '').trim(),\n    rationale: String(a.rationale || '').trim(),\n    evidence: evidence.filter((e) => relevant.includes(e.marker)),\n  },\n  pairedItem: { item: 0 },\n}];\n"
+      },
+      "id": "84f91719-2c56-5ceb-8569-a104dffd045e"
+    },
+    {
+      "name": "Return Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: one place that turns any upstream error item into the sub-workflow's failure contract.\nconst e = $input.first().json.error || {};\nreturn [{ json: { ok: false, stage: 'analysis', error: String(e.message || e.description || e || 'unknown error').slice(0, 1500) }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "18862443-505c-5325-8a38-ccb49f3130d6"
+    }
+  ],
+  "connections": {
+    "Analyse Evidence · Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyse Evidence",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyse Evidence · Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Analyse Evidence",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyse Evidence · Fixer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyse Evidence · Schema",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Analyse Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyse Evidence": {
+      "main": [
+        [
+          {
+            "node": "Apply Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "description": "Sub-workflow. A model grades each evidence item's relevance; code applies the policy (≥ min_relevant_sources, at least one study). IN: config, topic, evidence. OUT: { ok, produce, reason, relevant_markers[], angle, rationale, evidence[] }."
+  }
+}

@@ -1,0 +1,3 @@
+# Instance-specific ids, never secrets — but still not portable.
+config/deploy.config.json
+config/deployed.json

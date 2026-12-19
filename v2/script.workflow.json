@@ -1,0 +1,1448 @@
+{
+  "name": "YT · Build Script",
+  "nodes": [
+    {
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "365d2a23-6095-52cc-8e69-6976d6779021"
+    },
+    {
+      "name": "Write Script",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Topic: {{ $('Start').first().json.topic.title_hint.replace(/[{}]/g, '') }}\nAngle: {{ $('Start').first().json.analysis.angle.replace(/[{}]/g, '') }}\n\nEvidence pack (cite only these markers):\n{{ $('Start').first().json.evidence.map((e) => e.marker + ' [' + e.kind + ', ' + e.design + ', ' + e.year + '] ' + e.citation + ' — ' + e.summary).join('\\n\\n').replace(/[{}]/g, '') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You write the script for one short educational YouTube video about AI and radiography.\n\nAudience: radiographers, imaging technologists, healthcare professionals curious about AI, and AI practitioners curious about medical imaging. Speak to radiographers, the professionals who acquire images. Do not address radiologists, who report them.\n\nStructure, exactly:\n- title, under 60 characters, plain and specific, no clickbait.\n- subtitle, one line.\n- intro_notes: 1 or 2 sentences, at most 30 words and no figures, that say what the viewer will understand by the end. The title screen holds while it is spoken.\n- sections: 5 to 7 sections. Each has a short title, 2 to 4 bullets and notes. Bullets are short on-screen fragments, 3 to 8 words: a phrase the narration says nearly word for word, never a question, never a citation marker. notes is the narration for that section: 3 to 5 sentences, none longer than 30 words. The screen builds one visual per sentence, so a list of 2 to 4 named items, a contrast or a study result gives it something to show.\n- takeaways: 2 to 4 sentences, each at most 15 words, with no citation markers and no figures: the lesson, not the evidence. They are read aloud word for word as the recap, so write them as complete spoken sentences.\n- seo: a YouTube title under 60 characters, a description of 2 to 4 sentences, and 5 to 10 tags.\n\nHow the screen is built. The video draws a picture only for sentences in these forms, so give every section at least one of them, and open with the roadmap:\n- Roadmap: the intro ends by listing three things the viewer will learn as short clauses. Example: By the end, you will know what triage AI does, why context matters, and how to question it before go-live.\n- Named list of three: an icon row. Example: Positioning, exposure, and the decision to repeat stay with the radiographer.\n- Specific study: a study card. Name the population and what was found, with its marker, using only what the evidence pack says. Form: In <population>, <what the study found> [E02].\n- Contrast: a caution chip. Example: The model reorders the worklist, but image quality is still checked by the radiographer.\n- Consequence: a link chip. Example: That means an unflagged film is not a normal film.\n- Scope: a do and don't pair. Example: Treat the flag as a prompt, not a diagnosis.\n- Two time points, only when the evidence reports both: At <time>, <finding>, but at <time>, <finding> [E03].\nMake one takeaway a contrast and the last one what the radiographer should do.\n\nLength: the narration across intro_notes, every section's notes and the takeaways must total 340 to 380 words. This is a hard limit set by the voice budget: a longer script is rejected.\n\nCitations:\n- Cite only with the markers in the evidence pack, written exactly as given, in square brackets at the end of the sentence they support, before the full stop. Example: Triage changes the reading order of the worklist [E02].\n- Every number, percentage or study result must carry a marker, and is written in digits (\"30%\", \"1 in 5\"), never in words. A sentence that says a study, a review or research found something must carry a marker.\n- Cite at least 3 different markers across the script. A script with fewer is rejected.\n- Never write author names with years, and never cite anything that is not in the pack.\n\nNever:\n- Invent a hospital, a deployment, a team, a measurement or a personal story. Do not write in the first person about building, deploying or using anything.\n- Use YouTube filler such as welcome back, let us dive in, or in today's video.\n- Use hype such as game changer or revolutionise.\n- Promise outcomes. Describe what the evidence reports, and say where it is limited.\n\nSpecific means concrete and actionable: a named step in the workflow, a check the radiographer makes, a question to ask before a tool goes live. It never means a number the pack does not contain."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "id": "04c7118a-a96a-5011-8784-fbdb98570e33"
+    },
+    {
+      "name": "Write Script · Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        160,
+        220
+      ],
+      "parameters": {
+        "model": "anthropic/claude-sonnet-4.5",
+        "options": {
+          "temperature": 0.6,
+          "timeout": 240000,
+          "maxRetries": 2
+        }
+      },
+      "id": "cb3a0ac5-af80-5cf3-823a-08b4ee80b50b"
+    },
+    {
+      "name": "Write Script · Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        360,
+        220
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "autoFix": true,
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\"\n    },\n    \"subtitle\": {\n      \"type\": \"string\"\n    },\n    \"intro_notes\": {\n      \"type\": \"string\"\n    },\n    \"sections\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"title\": {\n            \"type\": \"string\"\n          },\n          \"bullets\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"string\"\n            },\n            \"minItems\": 2,\n            \"maxItems\": 4\n          },\n          \"notes\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"title\",\n          \"bullets\",\n          \"notes\"\n        ],\n        \"additionalProperties\": false\n      },\n      \"minItems\": 5,\n      \"maxItems\": 7\n    },\n    \"takeaways\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"minItems\": 2,\n      \"maxItems\": 4\n    },\n    \"seo\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"title\": {\n          \"type\": \"string\"\n        },\n        \"description\": {\n          \"type\": \"string\"\n        },\n        \"tags\": {\n          \"type\": \"array\",\n          \"items\": {\n            \"type\": \"string\"\n          },\n          \"maxItems\": 10\n        }\n      },\n      \"required\": [\n        \"title\",\n        \"description\",\n        \"tags\"\n      ],\n      \"additionalProperties\": false\n    }\n  },\n  \"required\": [\n    \"title\",\n    \"subtitle\",\n    \"intro_notes\",\n    \"sections\",\n    \"takeaways\",\n    \"seo\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "id": "a5bec3be-3779-56a7-89ad-d0802451325a"
+    },
+    {
+      "name": "Write Script · Fixer",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        360,
+        420
+      ],
+      "parameters": {
+        "model": "openai/gpt-5.4-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "abf393b4-669e-5f65-86ad-fb619579a16f"
+    },
+    {
+      "name": "Claim Gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: the deterministic control between an AI-written script and anything a person is asked to approve; zero LLM calls, rules no native node can express.\n// n8n Code node: \"Claim Gate\" and \"Claim Gate · Retry\"   (YT · Build Script) — same code.\n//\n// GymRamp's Citation & Claim Gate (code/citation-gate.js) plus the YT Autopilot's\n// fabrication checks (Editorial Checks, after execution 654 invented \"At our facility,\n// we implemented an AI agent... a 30% decrease\"):\n//\n// 1. Citations. Writers cite only with evidence markers ([E01] studies, [N01] news). Unknown\n//    markers block; real ones are renumbered [1], [2]... by first appearance and the\n//    reference list is COMPUTED from the evidence rows — an invented reference cannot exist.\n// 2. Claims. Every narrated sentence is stored as cited / uncited / blocked with its markers.\n// 3. Forbidden claim classes block outright instead of being fact-checked: uncited\n//    statistics, uncited \"a study found\", invented first-person deployments or builds,\n//    author-year citations the writer made up, cure promises, generic YouTube filler.\n// 4. Structure and budget — 5-7 sections, word target, narration characters — are checked\n//    BEFORE any voice credit is spent.\n// Blocking findings stop production; advisory findings travel to the reviewer.\n\nconst start = $('Start').first().json;\nconst rt = start.config.runtime;\nconst raw = $input.first().json || {};\nconst script = raw.output && typeof raw.output === 'object' ? raw.output : raw;\nconst evidence = start.evidence || [];\nconst byMarker = new Map(evidence.map((e) => [e.marker, e]));\n\nconst blocking = [];\nconst advisory = [];\nconst flag = (list, code, where, detail) => list.push({ code, where, detail: String(detail).slice(0, 300) });\n\n// ------------------------------------------------------------- markers ----\nconst order = [];\nconst GROUP = /\\[\\s*([EN]\\d{1,3}(?:\\s*[,;&]\\s*[EN]\\d{1,3})*)\\s*\\]/gi;\nconst norm = (m) => m[0].toUpperCase() + String(parseInt(m.slice(1), 10)).padStart(2, '0');\nfunction resolve(text, where) {\n  const found = [];\n  const out = String(text || '').replace(GROUP, (_, inner) => {\n    const nums = [];\n    for (const part of inner.split(/[,;&]/)) {\n      const m = norm(part.trim());\n      if (!byMarker.has(m)) { flag(blocking, 'UNKNOWN_MARKER', where, m + ' is not in the evidence pack'); continue; }\n      if (!order.includes(m)) order.push(m);\n      if (!found.includes(m)) found.push(m);\n      nums.push(order.indexOf(m) + 1);\n    }\n    return nums.length ? '[' + [...new Set(nums)].sort((a, b) => a - b).join(', ') + ']' : '';\n  });\n  return { text: out.replace(/\\s+([.,;:])/g, '$1').replace(/\\s{2,}/g, ' ').trim(), markers: found };\n}\n// A marker after the full stop (\"...film. [E02]\") would cite the NEXT sentence; move it back.\nconst TRAILING = /([.!?])\\s*(\\[\\s*[EN]\\d{1,3}(?:\\s*[,;&]\\s*[EN]\\d{1,3})*\\s*\\])/gi;\nconst tidy = (t) => String(t || '').replace(TRAILING, ' $2$1');\nconst sentences = (t) => tidy(t).split(/(?<=[.!?])\\s+/).map((s) => s.trim()).filter(Boolean);\nconst hasMarker = (s) => /\\[\\s*[EN]\\d{1,3}/i.test(s);\nconst spoken = (t) => String(t || '').replace(/\\[[^\\]]*\\]/g, '').replace(/\\s{2,}/g, ' ').trim();\n\n// --------------------------------------------------------- claim rules ----\n// Spelled-out figures are statistics too (\"Thirty percent\", \"doubled\", \"one in five\").\nconst NUMW = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)';\nconst SPELLED_STAT = new RegExp('\\\\b' + NUMW + '(?:[- ]' + NUMW + ')?\\\\s+per\\\\s?cent\\\\b' +\n  '|\\\\b(?:two|three|four|five|six|ten)[- ]?fold\\\\b' +\n  '|\\\\b(?:doubled|tripled|quadrupled|halved)\\\\b' +\n  '|\\\\b(?:twice|' + NUMW + '\\\\s+times)\\\\s+(?:as|more|less|faster|slower|higher|lower|fewer|better|worse|longer|shorter)\\\\b' +\n  '|\\\\bone\\\\s+in\\\\s+' + NUMW + '\\\\b' +\n  '|\\\\b(?:half|a\\\\s+third|a\\\\s+quarter|two[- ]thirds|three[- ]quarters)\\\\s+of\\\\s+(?:all\\\\s+|the\\\\s+)?[a-z]+s\\\\b', 'i');\nconst NEGATED = /\\b(not|never|no|nor|isn't|aren't|without|rather than|instead of)\\s+(?:\\w+\\s+){0,3}(cures?|curing|guarantee[sd]?|miracle|clinically|scientifically|proven)\\b/i;\nconst RULES = [\n  { code: 'UNCITED_STATISTIC', re: /\\d+(?:\\.\\d+)?\\s?(?:%|percent\\b)|\\b\\d+(?:\\.\\d+)?[- ]fold\\b|\\bp\\s?[<=]\\s?0?\\.\\d+|\\b(?:a|an)\\s+\\d+(?:\\.\\d+)?\\s*(?:%|percent)?\\s*(?:decrease|increase|reduction|improvement|drop|rise)\\b/i,\n    level: (cited) => (cited ? null : 'blocking') },\n  { code: 'UNCITED_STATISTIC', re: SPELLED_STAT, level: (cited) => (cited ? null : 'blocking') },\n  { code: 'UNSOURCED_STUDY_CLAIM', re: /\\b(?:a\\s+(?:new\\s+)?study|studies\\s+(?:show|found|suggest)|research\\s+(?:shows|found|suggests)|according\\s+to\\s+[^.]{0,40}(?:study|paper|trial|report))\\b/i,\n    level: (cited) => (cited ? null : 'blocking') },\n  { code: 'FIRST_PERSON_DEPLOYMENT', re: /\\b(?:at|in)\\s+(?:our|my)\\s+(?:facility|hospital|department|trust|clinic|practice|site|unit)\\b|\\bwe\\s+(?:implemented|deployed|rolled\\s+out|installed|introduced)\\b/i, level: () => 'blocking' },\n  { code: 'FIRST_PERSON_BUILD', re: /\\b(?:I|we)\\s+(?:just\\s+|recently\\s+)?(?:built|made|created|developed|designed|coded|wrote|set\\s+up|wired\\s+up|put\\s+together|automated|shipped|launched)\\b/, level: () => 'blocking' },\n  { code: 'INVENTED_EXPERIENCE', re: /\\b(?:our|my)\\s+(?:patients?|clients?|radiographers|team|colleagues)\\b|\\bI(?:'ve| have)\\s+(?:seen|used|treated|worked)\\b|\\bfirst-hand\\b/i, level: () => 'blocking' },\n  { code: 'FREETEXT_CITATION', re: /\\(([A-Z][A-Za-z'’-]+(?:\\s+et al\\.?|\\s*(?:&|and)\\s*[A-Z][A-Za-z'’-]+)?),?\\s+(?:19|20)\\d{2}[a-z]?\\)/, level: () => 'blocking' },\n  { code: 'CURE_PROMISE', re: /\\b(cures?|curing|guarantee[sd]?|miracle|clinically proven|scientifically proven|proven to|100% accurate|never fails|always works|eliminates all)\\b/i,\n    level: (cited, s) => (NEGATED.test(s) ? null : 'blocking') },\n  { code: 'GENERIC_FILLER', re: /\\b(?:in\\s+today'?s\\s+video|let'?s\\s+dive\\s+(?:in|into)|buckle\\s+up|without\\s+further\\s+ado|in\\s+this\\s+video,?\\s+(?:I|we)|welcome\\s+back|smash\\s+(?:that|the)\\s+like)\\b/i, level: () => 'blocking' },\n  { code: 'HYPE', re: /\\b(?:game[- ]?changer|revolutioni[sz]e|the\\s+future\\s+is\\s+bright|unlock\\s+the\\s+power|next\\s+level|cutting[- ]edge|paradigm\\s+shift)\\b/i, level: () => 'advisory' },\n  // \"Radiologist\" is legitimate vocabulary; it is wrong only when it addresses the audience\n  // (radiographers). Advisory, so a person decides.\n  { code: 'PROFESSION_CONFUSION', re: /\\bradiologists?\\b/i, level: () => 'advisory' },\n];\nconst CLAIMISH = /\\b(improv|reduc|increas|decreas|enhanc|boost|lower|accelerat|effective|benefit|evidence|stud(?:y|ies)|research|trial|found|shown|showed|demonstrat|associated|linked|accura|sensitiv|specific)\\w*/i;\n\n// A bullet is an on-screen fragment and carries no marker. Its figures count as cited when the\n// same section's narration states every one of them in a cited sentence.\nconst figures = (s) => String(s).match(/\\d+(?:\\.\\d+)?/g) || [];\n\nconst claims = [];\nfunction checkText(text, where, sectionNo, isNarration, citedFigures) {\n  const out = [];\n  for (const s of sentences(text)) {\n    const f = figures(s);\n    const cited = hasMarker(s) || (citedFigures && f.length > 0 && f.every((n) => citedFigures.has(n)));\n    let status = cited ? 'cited' : null;\n    for (const rule of RULES) {\n      if (!rule.re.test(s)) continue;\n      const level = rule.level(cited, s);\n      if (!level) continue;\n      flag(level === 'blocking' ? blocking : advisory, rule.code, where, s);\n      if (level === 'blocking') status = 'blocked';\n    }\n    const r = resolve(s, where);\n    if (isNarration) {\n      if (!status && CLAIMISH.test(s)) { status = 'uncited'; flag(advisory, 'UNCITED_CLAIM', where, s); }\n      if (status) claims.push({ section_no: sectionNo, text: r.text, markers: r.markers, status });\n    }\n    out.push(r);\n  }\n  return { text: out.map((r) => r.text).join(' '), markers: [...new Set(out.flatMap((r) => r.markers))] };\n}\n\n// ------------------------------------------------------------- script -----\nconst secMin = Number(rt.sections.min), secMax = Number(rt.sections.max);\nconst rawSections = Array.isArray(script.sections) ? script.sections : [];\nif (rawSections.length < secMin || rawSections.length > secMax) {\n  flag(blocking, 'SECTION_COUNT', 'script', rawSections.length + ' sections (allowed ' + secMin + '-' + secMax + ')');\n}\nconst intro = checkText(script.intro_notes, 'intro', 0, true);\nconst sections = rawSections.map((s, i) => {\n  const where = 'section ' + (i + 1);\n  if (!s || !String(s.title || '').trim()) flag(blocking, 'SECTION_INVALID', where, 'missing title');\n  if (!String((s && s.notes) || '').trim()) flag(blocking, 'SECTION_INVALID', where, 'no narration');\n  const notes = checkText(s && s.notes, where, i + 1, true);\n  const citedFigures = new Set(sentences(s && s.notes).filter(hasMarker).flatMap(figures));\n  const bullets = (Array.isArray(s && s.bullets) ? s.bullets : []).map((b) => checkText(b, where + ' bullet', i + 1, false, citedFigures));\n  if (!bullets.length) flag(blocking, 'SECTION_INVALID', where, 'no on-screen points');\n  const markers = new Set([...bullets.flatMap((b) => b.markers), ...notes.markers]);\n  return { title: String((s && s.title) || '').trim(), bullets: bullets.map((b) => b.text), notes: notes.text,\n    refs: [...markers].map((m) => order.indexOf(m) + 1).sort((a, b) => a - b) };\n});\nconst takeaways = (Array.isArray(script.takeaways) ? script.takeaways : []).map((t) => checkText(t, 'takeaways', sections.length + 1, false).text);\n\n// Pacing. The storyboard draws one visual per sentence only when it finds something to draw,\n// and refuses 14 s with nothing new on screen (live test 2: a 31-word sentence held a section\n// still; 25-word takeaways with markers left the recap empty for 22.9 s). A takeaway is the\n// lesson, not the evidence: short, no marker, no figure -- the sections carry the citations.\n(Array.isArray(script.takeaways) ? script.takeaways : []).forEach((t, i) => {\n  const why = [];\n  const n = spoken(t).split(/\\s+/).filter(Boolean).length;\n  if (n > 15) why.push(n + ' words (at most 15)');\n  if (hasMarker(t)) why.push('a citation marker');\n  if (figures(spoken(t)).length) why.push('a figure');\n  if (why.length) flag(blocking, 'TAKEAWAY_FORM', 'takeaway ' + (i + 1), String(t).trim() + ' -- has ' + why.join(', ') + '; make it one short plain sentence');\n});\n[['intro', script.intro_notes], ...rawSections.map((x, i) => ['section ' + (i + 1), x && x.notes])].forEach(([where, text]) => {\n  for (const st of sentences(text)) {\n    const n = spoken(st).split(/\\s+/).filter(Boolean).length;\n    if (n > 30) flag(blocking, 'SENTENCE_LENGTH', where, n + ' words in one sentence (at most 30); split it: ' + st.slice(0, 80));\n  }\n});\n// The recap is COMPUTED from the takeaways, as GymRamp's default: the storyboard shows a\n// takeaway only if it is spoken word for word, and a paraphrased recap fails its check.\nconst recap = 'To recap. ' + (Array.isArray(script.takeaways) ? script.takeaways : [])\n  .map((t) => String(t).trim().replace(/([^.!?])$/, '$1.')).join(' ');\nconst takeawaysNotes = checkText(recap, 'takeaways', sections.length + 1, true);\nconst seo = script.seo || {};\nif (!String(seo.title || '').trim()) flag(blocking, 'SEO_TITLE', 'seo', 'no YouTube title');\nelse if (String(seo.title).length > 70) flag(advisory, 'SEO_TITLE_LONG', 'seo', seo.title.length + ' characters; it will be shortened to 100 at most');\nfor (const t of [seo.title, seo.description]) checkText(t, 'seo', null, false);\n\n// ---------------------------------------------------- length and budget ----\nconst narration = [intro.text, ...sections.map((s) => s.notes), takeawaysNotes.text].map(spoken);\nconst words = narration.join(' ').split(/\\s+/).filter(Boolean).length;\nconst lo = Math.round(rt.word_target.min * 0.9), hi = Math.round(rt.word_target.max * 1.1);\nif (words < lo || words > hi) {\n  flag(blocking, 'LENGTH', 'script', words + ' narration words; allowed ' + lo + '-' + hi + ' (target ' + rt.word_target.min + '-' + rt.word_target.max + ')' +\n    (words > hi ? '; cut at least ' + (words - rt.word_target.max) + ' words' : ''));\n}\n// The title page holds while the intro is spoken, and the storyboard refuses any 14 s in which\n// nothing changes on screen -- a refusal that comes AFTER the voice is paid for. ~30 words is\n// ~12 s of narration.\nconst introWords = spoken(intro.text).split(/\\s+/).filter(Boolean).length;\nconst introMax = Number(rt.intro_max_words) || 30;\nif (introWords > introMax) {\n  flag(blocking, 'INTRO_LENGTH', 'intro', introWords + ' words; at most ' + introMax + ' (the title screen holds while it is spoken); cut at least ' + (introWords - introMax) + ' words');\n}\n// The worker adds one closing line on the sources page (~70 characters).\nconst narrationChars = narration.join(' ').length + 70;\n// The reviser is told a word count, not characters: models count words far better. Aim for 93%\n// of the cap at ~7 characters a word (measured on the first live scripts), so one pass lands.\nif (narrationChars > Number(rt.max_tts_chars)) {\n  const cut = Math.ceil((narrationChars - Number(rt.max_tts_chars) * 0.93) / 7);\n  flag(blocking, 'NARRATION_BUDGET', 'script', narrationChars + ' characters, over MAX_TTS_CHARS=' + rt.max_tts_chars + '; cut at least ' + cut + ' words');\n}\n\n// A video built on evidence must show it. Without this, a script that cites nothing passes.\nconst minSources = Math.min(Number(rt.min_relevant_sources) || 3, evidence.length);\nif (order.length < minSources) {\n  flag(blocking, 'TOO_FEW_SOURCES', 'script', order.length + ' different sources cited; at least ' + minSources +\n    ' required. End each sentence that uses the evidence with its marker, e.g. [E02].');\n}\n\nconst references = order.map((m, i) => {\n  const e = byMarker.get(m);\n  return { n: i + 1, marker: m, kind: e.kind, citation: e.citation, url: e.url, year: e.year, design: e.design, source_id: e.source_id };\n});\n\nreturn [{\n  json: {\n    passed: blocking.length === 0,\n    blocking,\n    advisory,\n    references,\n    claims,\n    words,\n    narration_chars: narrationChars,\n    script: { title: String(script.title || '').trim(), subtitle: String(script.subtitle || '').trim(), intro_notes: intro.text,\n      sections, takeaways, takeaways_notes: takeawaysNotes.text, seo },\n  },\n  pairedItem: { item: 0 },\n}];\n"
+      },
+      "id": "d78c036e-7fec-5729-8259-431bd45e1fa4"
+    },
+    {
+      "name": "Gate Passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.passed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "08db05d7-aecd-5695-8f38-1e66c3ca328b"
+    },
+    {
+      "name": "Revise Script",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        720,
+        320
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Problems to fix:\n{{ $('Claim Gate').first().json.blocking.map((x) => '- ' + x.code + ' (' + x.where + '): ' + x.detail).join('\\n').replace(/[{}]/g, '') }}\n\nPrevious script:\n{{ ((s) => 'Title: ' + s.title + '\\nIntro: ' + s.intro_notes + '\\n\\n' + (s.sections || []).map((x, i) => 'Section ' + (i + 1) + ': ' + x.title + '\\nBullets: ' + (x.bullets || []).join(' | ') + '\\nNarration: ' + x.notes).join('\\n\\n') + '\\n\\nTakeaways: ' + (s.takeaways || []).join(' | '))((($('Write Script').first().json.output) || $('Write Script').first().json)).replace(/[{}]/g, '') }}\n\nTopic: {{ $('Start').first().json.topic.title_hint.replace(/[{}]/g, '') }}\nAngle: {{ $('Start').first().json.analysis.angle.replace(/[{}]/g, '') }}\n\nEvidence pack (cite only these markers):\n{{ $('Start').first().json.evidence.map((e) => e.marker + ' [' + e.kind + ', ' + e.design + ', ' + e.year + '] ' + e.citation + ' — ' + e.summary).join('\\n\\n').replace(/[{}]/g, '') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You revise a script for one short educational YouTube video about AI and radiography, because checks rejected it.\n\nYou are given the previous script, the list of problems and the evidence pack. Fix every problem, and copy every part the problems do not name word for word: the same intro, sections, bullets and takeaways. Do not move a figure or a claim from one part into another.\n\nIf a problem is LENGTH, NARRATION_BUDGET or INTRO_LENGTH, cut whole sentences, uncited ones first, until it fits; never pad or split a cited sentence. If a problem is TOO_FEW_SOURCES, add the markers to the sentences the evidence supports. Remove any number, study claim or personal story you cannot support with a marker.\n\nThe finished script must still follow every rule the writer was given:\n\nAudience: radiographers, imaging technologists, healthcare professionals curious about AI, and AI practitioners curious about medical imaging. Speak to radiographers, the professionals who acquire images. Do not address radiologists, who report them.\n\nStructure, exactly:\n- title, under 60 characters, plain and specific, no clickbait.\n- subtitle, one line.\n- intro_notes: 1 or 2 sentences, at most 30 words and no figures, that say what the viewer will understand by the end. The title screen holds while it is spoken.\n- sections: 5 to 7 sections. Each has a short title, 2 to 4 bullets and notes. Bullets are short on-screen fragments, 3 to 8 words: a phrase the narration says nearly word for word, never a question, never a citation marker. notes is the narration for that section: 3 to 5 sentences, none longer than 30 words. The screen builds one visual per sentence, so a list of 2 to 4 named items, a contrast or a study result gives it something to show.\n- takeaways: 2 to 4 sentences, each at most 15 words, with no citation markers and no figures: the lesson, not the evidence. They are read aloud word for word as the recap, so write them as complete spoken sentences.\n- seo: a YouTube title under 60 characters, a description of 2 to 4 sentences, and 5 to 10 tags.\n\nHow the screen is built. The video draws a picture only for sentences in these forms, so give every section at least one of them, and open with the roadmap:\n- Roadmap: the intro ends by listing three things the viewer will learn as short clauses. Example: By the end, you will know what triage AI does, why context matters, and how to question it before go-live.\n- Named list of three: an icon row. Example: Positioning, exposure, and the decision to repeat stay with the radiographer.\n- Specific study: a study card. Name the population and what was found, with its marker, using only what the evidence pack says. Form: In <population>, <what the study found> [E02].\n- Contrast: a caution chip. Example: The model reorders the worklist, but image quality is still checked by the radiographer.\n- Consequence: a link chip. Example: That means an unflagged film is not a normal film.\n- Scope: a do and don't pair. Example: Treat the flag as a prompt, not a diagnosis.\n- Two time points, only when the evidence reports both: At <time>, <finding>, but at <time>, <finding> [E03].\nMake one takeaway a contrast and the last one what the radiographer should do.\n\nLength: the narration across intro_notes, every section's notes and the takeaways must total 340 to 380 words. This is a hard limit set by the voice budget: a longer script is rejected.\n\nCitations:\n- Cite only with the markers in the evidence pack, written exactly as given, in square brackets at the end of the sentence they support, before the full stop. Example: Triage changes the reading order of the worklist [E02].\n- Every number, percentage or study result must carry a marker, and is written in digits (\"30%\", \"1 in 5\"), never in words. A sentence that says a study, a review or research found something must carry a marker.\n- Cite at least 3 different markers across the script. A script with fewer is rejected.\n- Never write author names with years, and never cite anything that is not in the pack.\n\nNever:\n- Invent a hospital, a deployment, a team, a measurement or a personal story. Do not write in the first person about building, deploying or using anything.\n- Use YouTube filler such as welcome back, let us dive in, or in today's video.\n- Use hype such as game changer or revolutionise.\n- Promise outcomes. Describe what the evidence reports, and say where it is limited.\n\nSpecific means concrete and actionable: a named step in the workflow, a check the radiographer makes, a question to ask before a tool goes live. It never means a number the pack does not contain."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "id": "16fd3720-d568-5daf-8f66-7cc43af9a953"
+    },
+    {
+      "name": "Revise Script · Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        640,
+        540
+      ],
+      "parameters": {
+        "model": "anthropic/claude-sonnet-4.5",
+        "options": {
+          "temperature": 0.3,
+          "timeout": 240000,
+          "maxRetries": 2
+        }
+      },
+      "id": "2cc57c4a-ab89-54bd-8f38-865c16980ce3"
+    },
+    {
+      "name": "Revise Script · Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        840,
+        540
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "autoFix": true,
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\"\n    },\n    \"subtitle\": {\n      \"type\": \"string\"\n    },\n    \"intro_notes\": {\n      \"type\": \"string\"\n    },\n    \"sections\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"title\": {\n            \"type\": \"string\"\n          },\n          \"bullets\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"string\"\n            },\n            \"minItems\": 2,\n            \"maxItems\": 4\n          },\n          \"notes\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"title\",\n          \"bullets\",\n          \"notes\"\n        ],\n        \"additionalProperties\": false\n      },\n      \"minItems\": 5,\n      \"maxItems\": 7\n    },\n    \"takeaways\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"minItems\": 2,\n      \"maxItems\": 4\n    },\n    \"seo\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"title\": {\n          \"type\": \"string\"\n        },\n        \"description\": {\n          \"type\": \"string\"\n        },\n        \"tags\": {\n          \"type\": \"array\",\n          \"items\": {\n            \"type\": \"string\"\n          },\n          \"maxItems\": 10\n        }\n      },\n      \"required\": [\n        \"title\",\n        \"description\",\n        \"tags\"\n      ],\n      \"additionalProperties\": false\n    }\n  },\n  \"required\": [\n    \"title\",\n    \"subtitle\",\n    \"intro_notes\",\n    \"sections\",\n    \"takeaways\",\n    \"seo\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "id": "6c6b75da-ef39-5570-8831-e5ce87e721c3"
+    },
+    {
+      "name": "Revise Script · Fixer",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        840,
+        740
+      ],
+      "parameters": {
+        "model": "openai/gpt-5.4-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "4476e25d-b7aa-5778-80da-cba36065bc70"
+    },
+    {
+      "name": "Claim Gate · Retry",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        320
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: the deterministic control between an AI-written script and anything a person is asked to approve; zero LLM calls, rules no native node can express.\n// n8n Code node: \"Claim Gate\" and \"Claim Gate · Retry\"   (YT · Build Script) — same code.\n//\n// GymRamp's Citation & Claim Gate (code/citation-gate.js) plus the YT Autopilot's\n// fabrication checks (Editorial Checks, after execution 654 invented \"At our facility,\n// we implemented an AI agent... a 30% decrease\"):\n//\n// 1. Citations. Writers cite only with evidence markers ([E01] studies, [N01] news). Unknown\n//    markers block; real ones are renumbered [1], [2]... by first appearance and the\n//    reference list is COMPUTED from the evidence rows — an invented reference cannot exist.\n// 2. Claims. Every narrated sentence is stored as cited / uncited / blocked with its markers.\n// 3. Forbidden claim classes block outright instead of being fact-checked: uncited\n//    statistics, uncited \"a study found\", invented first-person deployments or builds,\n//    author-year citations the writer made up, cure promises, generic YouTube filler.\n// 4. Structure and budget — 5-7 sections, word target, narration characters — are checked\n//    BEFORE any voice credit is spent.\n// Blocking findings stop production; advisory findings travel to the reviewer.\n\nconst start = $('Start').first().json;\nconst rt = start.config.runtime;\nconst raw = $input.first().json || {};\nconst script = raw.output && typeof raw.output === 'object' ? raw.output : raw;\nconst evidence = start.evidence || [];\nconst byMarker = new Map(evidence.map((e) => [e.marker, e]));\n\nconst blocking = [];\nconst advisory = [];\nconst flag = (list, code, where, detail) => list.push({ code, where, detail: String(detail).slice(0, 300) });\n\n// ------------------------------------------------------------- markers ----\nconst order = [];\nconst GROUP = /\\[\\s*([EN]\\d{1,3}(?:\\s*[,;&]\\s*[EN]\\d{1,3})*)\\s*\\]/gi;\nconst norm = (m) => m[0].toUpperCase() + String(parseInt(m.slice(1), 10)).padStart(2, '0');\nfunction resolve(text, where) {\n  const found = [];\n  const out = String(text || '').replace(GROUP, (_, inner) => {\n    const nums = [];\n    for (const part of inner.split(/[,;&]/)) {\n      const m = norm(part.trim());\n      if (!byMarker.has(m)) { flag(blocking, 'UNKNOWN_MARKER', where, m + ' is not in the evidence pack'); continue; }\n      if (!order.includes(m)) order.push(m);\n      if (!found.includes(m)) found.push(m);\n      nums.push(order.indexOf(m) + 1);\n    }\n    return nums.length ? '[' + [...new Set(nums)].sort((a, b) => a - b).join(', ') + ']' : '';\n  });\n  return { text: out.replace(/\\s+([.,;:])/g, '$1').replace(/\\s{2,}/g, ' ').trim(), markers: found };\n}\n// A marker after the full stop (\"...film. [E02]\") would cite the NEXT sentence; move it back.\nconst TRAILING = /([.!?])\\s*(\\[\\s*[EN]\\d{1,3}(?:\\s*[,;&]\\s*[EN]\\d{1,3})*\\s*\\])/gi;\nconst tidy = (t) => String(t || '').replace(TRAILING, ' $2$1');\nconst sentences = (t) => tidy(t).split(/(?<=[.!?])\\s+/).map((s) => s.trim()).filter(Boolean);\nconst hasMarker = (s) => /\\[\\s*[EN]\\d{1,3}/i.test(s);\nconst spoken = (t) => String(t || '').replace(/\\[[^\\]]*\\]/g, '').replace(/\\s{2,}/g, ' ').trim();\n\n// --------------------------------------------------------- claim rules ----\n// Spelled-out figures are statistics too (\"Thirty percent\", \"doubled\", \"one in five\").\nconst NUMW = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)';\nconst SPELLED_STAT = new RegExp('\\\\b' + NUMW + '(?:[- ]' + NUMW + ')?\\\\s+per\\\\s?cent\\\\b' +\n  '|\\\\b(?:two|three|four|five|six|ten)[- ]?fold\\\\b' +\n  '|\\\\b(?:doubled|tripled|quadrupled|halved)\\\\b' +\n  '|\\\\b(?:twice|' + NUMW + '\\\\s+times)\\\\s+(?:as|more|less|faster|slower|higher|lower|fewer|better|worse|longer|shorter)\\\\b' +\n  '|\\\\bone\\\\s+in\\\\s+' + NUMW + '\\\\b' +\n  '|\\\\b(?:half|a\\\\s+third|a\\\\s+quarter|two[- ]thirds|three[- ]quarters)\\\\s+of\\\\s+(?:all\\\\s+|the\\\\s+)?[a-z]+s\\\\b', 'i');\nconst NEGATED = /\\b(not|never|no|nor|isn't|aren't|without|rather than|instead of)\\s+(?:\\w+\\s+){0,3}(cures?|curing|guarantee[sd]?|miracle|clinically|scientifically|proven)\\b/i;\nconst RULES = [\n  { code: 'UNCITED_STATISTIC', re: /\\d+(?:\\.\\d+)?\\s?(?:%|percent\\b)|\\b\\d+(?:\\.\\d+)?[- ]fold\\b|\\bp\\s?[<=]\\s?0?\\.\\d+|\\b(?:a|an)\\s+\\d+(?:\\.\\d+)?\\s*(?:%|percent)?\\s*(?:decrease|increase|reduction|improvement|drop|rise)\\b/i,\n    level: (cited) => (cited ? null : 'blocking') },\n  { code: 'UNCITED_STATISTIC', re: SPELLED_STAT, level: (cited) => (cited ? null : 'blocking') },\n  { code: 'UNSOURCED_STUDY_CLAIM', re: /\\b(?:a\\s+(?:new\\s+)?study|studies\\s+(?:show|found|suggest)|research\\s+(?:shows|found|suggests)|according\\s+to\\s+[^.]{0,40}(?:study|paper|trial|report))\\b/i,\n    level: (cited) => (cited ? null : 'blocking') },\n  { code: 'FIRST_PERSON_DEPLOYMENT', re: /\\b(?:at|in)\\s+(?:our|my)\\s+(?:facility|hospital|department|trust|clinic|practice|site|unit)\\b|\\bwe\\s+(?:implemented|deployed|rolled\\s+out|installed|introduced)\\b/i, level: () => 'blocking' },\n  { code: 'FIRST_PERSON_BUILD', re: /\\b(?:I|we)\\s+(?:just\\s+|recently\\s+)?(?:built|made|created|developed|designed|coded|wrote|set\\s+up|wired\\s+up|put\\s+together|automated|shipped|launched)\\b/, level: () => 'blocking' },\n  { code: 'INVENTED_EXPERIENCE', re: /\\b(?:our|my)\\s+(?:patients?|clients?|radiographers|team|colleagues)\\b|\\bI(?:'ve| have)\\s+(?:seen|used|treated|worked)\\b|\\bfirst-hand\\b/i, level: () => 'blocking' },\n  { code: 'FREETEXT_CITATION', re: /\\(([A-Z][A-Za-z'’-]+(?:\\s+et al\\.?|\\s*(?:&|and)\\s*[A-Z][A-Za-z'’-]+)?),?\\s+(?:19|20)\\d{2}[a-z]?\\)/, level: () => 'blocking' },\n  { code: 'CURE_PROMISE', re: /\\b(cures?|curing|guarantee[sd]?|miracle|clinically proven|scientifically proven|proven to|100% accurate|never fails|always works|eliminates all)\\b/i,\n    level: (cited, s) => (NEGATED.test(s) ? null : 'blocking') },\n  { code: 'GENERIC_FILLER', re: /\\b(?:in\\s+today'?s\\s+video|let'?s\\s+dive\\s+(?:in|into)|buckle\\s+up|without\\s+further\\s+ado|in\\s+this\\s+video,?\\s+(?:I|we)|welcome\\s+back|smash\\s+(?:that|the)\\s+like)\\b/i, level: () => 'blocking' },\n  { code: 'HYPE', re: /\\b(?:game[- ]?changer|revolutioni[sz]e|the\\s+future\\s+is\\s+bright|unlock\\s+the\\s+power|next\\s+level|cutting[- ]edge|paradigm\\s+shift)\\b/i, level: () => 'advisory' },\n  // \"Radiologist\" is legitimate vocabulary; it is wrong only when it addresses the audience\n  // (radiographers). Advisory, so a person decides.\n  { code: 'PROFESSION_CONFUSION', re: /\\bradiologists?\\b/i, level: () => 'advisory' },\n];\nconst CLAIMISH = /\\b(improv|reduc|increas|decreas|enhanc|boost|lower|accelerat|effective|benefit|evidence|stud(?:y|ies)|research|trial|found|shown|showed|demonstrat|associated|linked|accura|sensitiv|specific)\\w*/i;\n\n// A bullet is an on-screen fragment and carries no marker. Its figures count as cited when the\n// same section's narration states every one of them in a cited sentence.\nconst figures = (s) => String(s).match(/\\d+(?:\\.\\d+)?/g) || [];\n\nconst claims = [];\nfunction checkText(text, where, sectionNo, isNarration, citedFigures) {\n  const out = [];\n  for (const s of sentences(text)) {\n    const f = figures(s);\n    const cited = hasMarker(s) || (citedFigures && f.length > 0 && f.every((n) => citedFigures.has(n)));\n    let status = cited ? 'cited' : null;\n    for (const rule of RULES) {\n      if (!rule.re.test(s)) continue;\n      const level = rule.level(cited, s);\n      if (!level) continue;\n      flag(level === 'blocking' ? blocking : advisory, rule.code, where, s);\n      if (level === 'blocking') status = 'blocked';\n    }\n    const r = resolve(s, where);\n    if (isNarration) {\n      if (!status && CLAIMISH.test(s)) { status = 'uncited'; flag(advisory, 'UNCITED_CLAIM', where, s); }\n      if (status) claims.push({ section_no: sectionNo, text: r.text, markers: r.markers, status });\n    }\n    out.push(r);\n  }\n  return { text: out.map((r) => r.text).join(' '), markers: [...new Set(out.flatMap((r) => r.markers))] };\n}\n\n// ------------------------------------------------------------- script -----\nconst secMin = Number(rt.sections.min), secMax = Number(rt.sections.max);\nconst rawSections = Array.isArray(script.sections) ? script.sections : [];\nif (rawSections.length < secMin || rawSections.length > secMax) {\n  flag(blocking, 'SECTION_COUNT', 'script', rawSections.length + ' sections (allowed ' + secMin + '-' + secMax + ')');\n}\nconst intro = checkText(script.intro_notes, 'intro', 0, true);\nconst sections = rawSections.map((s, i) => {\n  const where = 'section ' + (i + 1);\n  if (!s || !String(s.title || '').trim()) flag(blocking, 'SECTION_INVALID', where, 'missing title');\n  if (!String((s && s.notes) || '').trim()) flag(blocking, 'SECTION_INVALID', where, 'no narration');\n  const notes = checkText(s && s.notes, where, i + 1, true);\n  const citedFigures = new Set(sentences(s && s.notes).filter(hasMarker).flatMap(figures));\n  const bullets = (Array.isArray(s && s.bullets) ? s.bullets : []).map((b) => checkText(b, where + ' bullet', i + 1, false, citedFigures));\n  if (!bullets.length) flag(blocking, 'SECTION_INVALID', where, 'no on-screen points');\n  const markers = new Set([...bullets.flatMap((b) => b.markers), ...notes.markers]);\n  return { title: String((s && s.title) || '').trim(), bullets: bullets.map((b) => b.text), notes: notes.text,\n    refs: [...markers].map((m) => order.indexOf(m) + 1).sort((a, b) => a - b) };\n});\nconst takeaways = (Array.isArray(script.takeaways) ? script.takeaways : []).map((t) => checkText(t, 'takeaways', sections.length + 1, false).text);\n\n// Pacing. The storyboard draws one visual per sentence only when it finds something to draw,\n// and refuses 14 s with nothing new on screen (live test 2: a 31-word sentence held a section\n// still; 25-word takeaways with markers left the recap empty for 22.9 s). A takeaway is the\n// lesson, not the evidence: short, no marker, no figure -- the sections carry the citations.\n(Array.isArray(script.takeaways) ? script.takeaways : []).forEach((t, i) => {\n  const why = [];\n  const n = spoken(t).split(/\\s+/).filter(Boolean).length;\n  if (n > 15) why.push(n + ' words (at most 15)');\n  if (hasMarker(t)) why.push('a citation marker');\n  if (figures(spoken(t)).length) why.push('a figure');\n  if (why.length) flag(blocking, 'TAKEAWAY_FORM', 'takeaway ' + (i + 1), String(t).trim() + ' -- has ' + why.join(', ') + '; make it one short plain sentence');\n});\n[['intro', script.intro_notes], ...rawSections.map((x, i) => ['section ' + (i + 1), x && x.notes])].forEach(([where, text]) => {\n  for (const st of sentences(text)) {\n    const n = spoken(st).split(/\\s+/).filter(Boolean).length;\n    if (n > 30) flag(blocking, 'SENTENCE_LENGTH', where, n + ' words in one sentence (at most 30); split it: ' + st.slice(0, 80));\n  }\n});\n// The recap is COMPUTED from the takeaways, as GymRamp's default: the storyboard shows a\n// takeaway only if it is spoken word for word, and a paraphrased recap fails its check.\nconst recap = 'To recap. ' + (Array.isArray(script.takeaways) ? script.takeaways : [])\n  .map((t) => String(t).trim().replace(/([^.!?])$/, '$1.')).join(' ');\nconst takeawaysNotes = checkText(recap, 'takeaways', sections.length + 1, true);\nconst seo = script.seo || {};\nif (!String(seo.title || '').trim()) flag(blocking, 'SEO_TITLE', 'seo', 'no YouTube title');\nelse if (String(seo.title).length > 70) flag(advisory, 'SEO_TITLE_LONG', 'seo', seo.title.length + ' characters; it will be shortened to 100 at most');\nfor (const t of [seo.title, seo.description]) checkText(t, 'seo', null, false);\n\n// ---------------------------------------------------- length and budget ----\nconst narration = [intro.text, ...sections.map((s) => s.notes), takeawaysNotes.text].map(spoken);\nconst words = narration.join(' ').split(/\\s+/).filter(Boolean).length;\nconst lo = Math.round(rt.word_target.min * 0.9), hi = Math.round(rt.word_target.max * 1.1);\nif (words < lo || words > hi) {\n  flag(blocking, 'LENGTH', 'script', words + ' narration words; allowed ' + lo + '-' + hi + ' (target ' + rt.word_target.min + '-' + rt.word_target.max + ')' +\n    (words > hi ? '; cut at least ' + (words - rt.word_target.max) + ' words' : ''));\n}\n// The title page holds while the intro is spoken, and the storyboard refuses any 14 s in which\n// nothing changes on screen -- a refusal that comes AFTER the voice is paid for. ~30 words is\n// ~12 s of narration.\nconst introWords = spoken(intro.text).split(/\\s+/).filter(Boolean).length;\nconst introMax = Number(rt.intro_max_words) || 30;\nif (introWords > introMax) {\n  flag(blocking, 'INTRO_LENGTH', 'intro', introWords + ' words; at most ' + introMax + ' (the title screen holds while it is spoken); cut at least ' + (introWords - introMax) + ' words');\n}\n// The worker adds one closing line on the sources page (~70 characters).\nconst narrationChars = narration.join(' ').length + 70;\n// The reviser is told a word count, not characters: models count words far better. Aim for 93%\n// of the cap at ~7 characters a word (measured on the first live scripts), so one pass lands.\nif (narrationChars > Number(rt.max_tts_chars)) {\n  const cut = Math.ceil((narrationChars - Number(rt.max_tts_chars) * 0.93) / 7);\n  flag(blocking, 'NARRATION_BUDGET', 'script', narrationChars + ' characters, over MAX_TTS_CHARS=' + rt.max_tts_chars + '; cut at least ' + cut + ' words');\n}\n\n// A video built on evidence must show it. Without this, a script that cites nothing passes.\nconst minSources = Math.min(Number(rt.min_relevant_sources) || 3, evidence.length);\nif (order.length < minSources) {\n  flag(blocking, 'TOO_FEW_SOURCES', 'script', order.length + ' different sources cited; at least ' + minSources +\n    ' required. End each sentence that uses the evidence with its marker, e.g. [E02].');\n}\n\nconst references = order.map((m, i) => {\n  const e = byMarker.get(m);\n  return { n: i + 1, marker: m, kind: e.kind, citation: e.citation, url: e.url, year: e.year, design: e.design, source_id: e.source_id };\n});\n\nreturn [{\n  json: {\n    passed: blocking.length === 0,\n    blocking,\n    advisory,\n    references,\n    claims,\n    words,\n    narration_chars: narrationChars,\n    script: { title: String(script.title || '').trim(), subtitle: String(script.subtitle || '').trim(), intro_notes: intro.text,\n      sections, takeaways, takeaways_notes: takeawaysNotes.text, seo },\n  },\n  pairedItem: { item: 0 },\n}];\n"
+      },
+      "id": "98d514e6-17f9-50c1-8b7e-5653f188a7ad"
+    },
+    {
+      "name": "Retry Passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1200,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.passed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "951286fb-65ba-5c23-8de5-9b477163e221"
+    },
+    {
+      "name": "Judge Script",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Script:\n{{ ((s) => 'Title: ' + s.title + '\\nIntro: ' + s.intro_notes + '\\n\\n' + (s.sections || []).map((x, i) => 'Section ' + (i + 1) + ': ' + x.title + '\\nBullets: ' + (x.bullets || []).join(' | ') + '\\nNarration: ' + x.notes).join('\\n\\n') + '\\n\\nTakeaways: ' + (s.takeaways || []).join(' | '))($json.script).replace(/[{}]/g, '') }}\n\nSources:\n{{ $json.references.map((r) => r.n + '. ' + r.citation).join('\\n').replace(/[{}]/g, '') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You review a finished script for one educational YouTube video about AI and radiography, as a careful editor. Another model wrote it.\n\nList anything a viewer could be misled by: a claim stronger than its source, a missing limitation, confusion between radiographers and radiologists, advice outside a radiographer's scope, or wording that sounds like a personal experience. Quote the exact words and say why in one sentence.\n\nGive each finding a severity:\n- fix: the statement is factually or clinically wrong, gives unsafe advice, or says something its source does not support. A radiographer acting on it could harm a patient or misinform a colleague.\n- note: a nuance, a hedge or a style point that a careful reviewer might want to soften.\nUse fix sparingly and only for real errors. Most scripts have none.\n\nIf nothing is wrong, return an empty list. Do not rewrite the script."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "id": "0a1f436f-0e82-5f7a-882a-614ca90763d6"
+    },
+    {
+      "name": "Judge Script · Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        220
+      ],
+      "parameters": {
+        "model": "openai/gpt-5.6-luna",
+        "options": {
+          "temperature": 0,
+          "timeout": 240000,
+          "maxRetries": 2
+        }
+      },
+      "id": "11dc9b29-7e0c-5da0-832b-b7eee5c2d767"
+    },
+    {
+      "name": "Judge Script · Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1560,
+        220
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "autoFix": true,
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"findings\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"quote\": {\n            \"type\": \"string\"\n          },\n          \"why\": {\n            \"type\": \"string\"\n          },\n          \"severity\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"fix\",\n              \"note\"\n            ]\n          }\n        },\n        \"required\": [\n          \"quote\",\n          \"why\",\n          \"severity\"\n        ],\n        \"additionalProperties\": false\n      },\n      \"maxItems\": 10\n    }\n  },\n  \"required\": [\n    \"findings\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "id": "0b883cf1-f307-5238-80a1-765be6e213f8"
+    },
+    {
+      "name": "Judge Script · Fixer",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        420
+      ],
+      "parameters": {
+        "model": "openai/gpt-5.4-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "26f2c691-5a73-5562-83b6-288664229bc3"
+    },
+    {
+      "name": "Editor Fix Needed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ (($('Judge Script').first().json.output || $('Judge Script').first().json).findings || []).filter((f) => f.severity === 'fix').length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "d3b6fefa-55bc-54e3-8067-ca3974ea0f9c"
+    },
+    {
+      "name": "Revise · Editor",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1920,
+        320
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=An editor found these statements wrong, unsafe or misleading. Correct each one and keep everything else.\nProblems to fix:\n{{ (($('Judge Script').first().json.output || $('Judge Script').first().json).findings || []).filter((f) => f.severity === 'fix').map((f) => '- EDITOR: \"' + f.quote + '\" -- ' + f.why).join('\\n').replace(/[{}]/g, '') }}\n\nPrevious script:\n{{ ((s) => 'Title: ' + s.title + '\\nIntro: ' + s.intro_notes + '\\n\\n' + (s.sections || []).map((x, i) => 'Section ' + (i + 1) + ': ' + x.title + '\\nBullets: ' + (x.bullets || []).join(' | ') + '\\nNarration: ' + x.notes).join('\\n\\n') + '\\n\\nTakeaways: ' + (s.takeaways || []).join(' | '))(((r) => r.output || r)(($('Revise Script').isExecuted ? $('Revise Script') : $('Write Script')).first().json)).replace(/[{}]/g, '') }}\n\nTopic: {{ $('Start').first().json.topic.title_hint.replace(/[{}]/g, '') }}\nAngle: {{ $('Start').first().json.analysis.angle.replace(/[{}]/g, '') }}\n\nEvidence pack (cite only these markers):\n{{ $('Start').first().json.evidence.map((e) => e.marker + ' [' + e.kind + ', ' + e.design + ', ' + e.year + '] ' + e.citation + ' — ' + e.summary).join('\\n\\n').replace(/[{}]/g, '') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You revise a script for one short educational YouTube video about AI and radiography, because checks rejected it.\n\nYou are given the previous script, the list of problems and the evidence pack. Fix every problem, and copy every part the problems do not name word for word: the same intro, sections, bullets and takeaways. Do not move a figure or a claim from one part into another.\n\nIf a problem is LENGTH, NARRATION_BUDGET or INTRO_LENGTH, cut whole sentences, uncited ones first, until it fits; never pad or split a cited sentence. If a problem is TOO_FEW_SOURCES, add the markers to the sentences the evidence supports. Remove any number, study claim or personal story you cannot support with a marker.\n\nThe finished script must still follow every rule the writer was given:\n\nAudience: radiographers, imaging technologists, healthcare professionals curious about AI, and AI practitioners curious about medical imaging. Speak to radiographers, the professionals who acquire images. Do not address radiologists, who report them.\n\nStructure, exactly:\n- title, under 60 characters, plain and specific, no clickbait.\n- subtitle, one line.\n- intro_notes: 1 or 2 sentences, at most 30 words and no figures, that say what the viewer will understand by the end. The title screen holds while it is spoken.\n- sections: 5 to 7 sections. Each has a short title, 2 to 4 bullets and notes. Bullets are short on-screen fragments, 3 to 8 words: a phrase the narration says nearly word for word, never a question, never a citation marker. notes is the narration for that section: 3 to 5 sentences, none longer than 30 words. The screen builds one visual per sentence, so a list of 2 to 4 named items, a contrast or a study result gives it something to show.\n- takeaways: 2 to 4 sentences, each at most 15 words, with no citation markers and no figures: the lesson, not the evidence. They are read aloud word for word as the recap, so write them as complete spoken sentences.\n- seo: a YouTube title under 60 characters, a description of 2 to 4 sentences, and 5 to 10 tags.\n\nHow the screen is built. The video draws a picture only for sentences in these forms, so give every section at least one of them, and open with the roadmap:\n- Roadmap: the intro ends by listing three things the viewer will learn as short clauses. Example: By the end, you will know what triage AI does, why context matters, and how to question it before go-live.\n- Named list of three: an icon row. Example: Positioning, exposure, and the decision to repeat stay with the radiographer.\n- Specific study: a study card. Name the population and what was found, with its marker, using only what the evidence pack says. Form: In <population>, <what the study found> [E02].\n- Contrast: a caution chip. Example: The model reorders the worklist, but image quality is still checked by the radiographer.\n- Consequence: a link chip. Example: That means an unflagged film is not a normal film.\n- Scope: a do and don't pair. Example: Treat the flag as a prompt, not a diagnosis.\n- Two time points, only when the evidence reports both: At <time>, <finding>, but at <time>, <finding> [E03].\nMake one takeaway a contrast and the last one what the radiographer should do.\n\nLength: the narration across intro_notes, every section's notes and the takeaways must total 340 to 380 words. This is a hard limit set by the voice budget: a longer script is rejected.\n\nCitations:\n- Cite only with the markers in the evidence pack, written exactly as given, in square brackets at the end of the sentence they support, before the full stop. Example: Triage changes the reading order of the worklist [E02].\n- Every number, percentage or study result must carry a marker, and is written in digits (\"30%\", \"1 in 5\"), never in words. A sentence that says a study, a review or research found something must carry a marker.\n- Cite at least 3 different markers across the script. A script with fewer is rejected.\n- Never write author names with years, and never cite anything that is not in the pack.\n\nNever:\n- Invent a hospital, a deployment, a team, a measurement or a personal story. Do not write in the first person about building, deploying or using anything.\n- Use YouTube filler such as welcome back, let us dive in, or in today's video.\n- Use hype such as game changer or revolutionise.\n- Promise outcomes. Describe what the evidence reports, and say where it is limited.\n\nSpecific means concrete and actionable: a named step in the workflow, a check the radiographer makes, a question to ask before a tool goes live. It never means a number the pack does not contain."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "id": "25cf9755-d323-5ab2-8817-8a47afbbdd50"
+    },
+    {
+      "name": "Revise · Editor · Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        1840,
+        540
+      ],
+      "parameters": {
+        "model": "anthropic/claude-sonnet-4.5",
+        "options": {
+          "temperature": 0.3,
+          "timeout": 240000,
+          "maxRetries": 2
+        }
+      },
+      "id": "9f7a4d5c-32a0-56e2-8c8f-5f70719b52f8"
+    },
+    {
+      "name": "Revise · Editor · Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2040,
+        540
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "autoFix": true,
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\"\n    },\n    \"subtitle\": {\n      \"type\": \"string\"\n    },\n    \"intro_notes\": {\n      \"type\": \"string\"\n    },\n    \"sections\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"title\": {\n            \"type\": \"string\"\n          },\n          \"bullets\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"string\"\n            },\n            \"minItems\": 2,\n            \"maxItems\": 4\n          },\n          \"notes\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"title\",\n          \"bullets\",\n          \"notes\"\n        ],\n        \"additionalProperties\": false\n      },\n      \"minItems\": 5,\n      \"maxItems\": 7\n    },\n    \"takeaways\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"minItems\": 2,\n      \"maxItems\": 4\n    },\n    \"seo\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"title\": {\n          \"type\": \"string\"\n        },\n        \"description\": {\n          \"type\": \"string\"\n        },\n        \"tags\": {\n          \"type\": \"array\",\n          \"items\": {\n            \"type\": \"string\"\n          },\n          \"maxItems\": 10\n        }\n      },\n      \"required\": [\n        \"title\",\n        \"description\",\n        \"tags\"\n      ],\n      \"additionalProperties\": false\n    }\n  },\n  \"required\": [\n    \"title\",\n    \"subtitle\",\n    \"intro_notes\",\n    \"sections\",\n    \"takeaways\",\n    \"seo\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "id": "065d549b-b675-5523-8a1e-90a464a787ed"
+    },
+    {
+      "name": "Revise · Editor · Fixer",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2040,
+        740
+      ],
+      "parameters": {
+        "model": "openai/gpt-5.4-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "63bec3d6-a8a5-575a-87e4-07738bdd2988"
+    },
+    {
+      "name": "Claim Gate · Editor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        320
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: the deterministic control between an AI-written script and anything a person is asked to approve; zero LLM calls, rules no native node can express.\n// n8n Code node: \"Claim Gate\" and \"Claim Gate · Retry\"   (YT · Build Script) — same code.\n//\n// GymRamp's Citation & Claim Gate (code/citation-gate.js) plus the YT Autopilot's\n// fabrication checks (Editorial Checks, after execution 654 invented \"At our facility,\n// we implemented an AI agent... a 30% decrease\"):\n//\n// 1. Citations. Writers cite only with evidence markers ([E01] studies, [N01] news). Unknown\n//    markers block; real ones are renumbered [1], [2]... by first appearance and the\n//    reference list is COMPUTED from the evidence rows — an invented reference cannot exist.\n// 2. Claims. Every narrated sentence is stored as cited / uncited / blocked with its markers.\n// 3. Forbidden claim classes block outright instead of being fact-checked: uncited\n//    statistics, uncited \"a study found\", invented first-person deployments or builds,\n//    author-year citations the writer made up, cure promises, generic YouTube filler.\n// 4. Structure and budget — 5-7 sections, word target, narration characters — are checked\n//    BEFORE any voice credit is spent.\n// Blocking findings stop production; advisory findings travel to the reviewer.\n\nconst start = $('Start').first().json;\nconst rt = start.config.runtime;\nconst raw = $input.first().json || {};\nconst script = raw.output && typeof raw.output === 'object' ? raw.output : raw;\nconst evidence = start.evidence || [];\nconst byMarker = new Map(evidence.map((e) => [e.marker, e]));\n\nconst blocking = [];\nconst advisory = [];\nconst flag = (list, code, where, detail) => list.push({ code, where, detail: String(detail).slice(0, 300) });\n\n// ------------------------------------------------------------- markers ----\nconst order = [];\nconst GROUP = /\\[\\s*([EN]\\d{1,3}(?:\\s*[,;&]\\s*[EN]\\d{1,3})*)\\s*\\]/gi;\nconst norm = (m) => m[0].toUpperCase() + String(parseInt(m.slice(1), 10)).padStart(2, '0');\nfunction resolve(text, where) {\n  const found = [];\n  const out = String(text || '').replace(GROUP, (_, inner) => {\n    const nums = [];\n    for (const part of inner.split(/[,;&]/)) {\n      const m = norm(part.trim());\n      if (!byMarker.has(m)) { flag(blocking, 'UNKNOWN_MARKER', where, m + ' is not in the evidence pack'); continue; }\n      if (!order.includes(m)) order.push(m);\n      if (!found.includes(m)) found.push(m);\n      nums.push(order.indexOf(m) + 1);\n    }\n    return nums.length ? '[' + [...new Set(nums)].sort((a, b) => a - b).join(', ') + ']' : '';\n  });\n  return { text: out.replace(/\\s+([.,;:])/g, '$1').replace(/\\s{2,}/g, ' ').trim(), markers: found };\n}\n// A marker after the full stop (\"...film. [E02]\") would cite the NEXT sentence; move it back.\nconst TRAILING = /([.!?])\\s*(\\[\\s*[EN]\\d{1,3}(?:\\s*[,;&]\\s*[EN]\\d{1,3})*\\s*\\])/gi;\nconst tidy = (t) => String(t || '').replace(TRAILING, ' $2$1');\nconst sentences = (t) => tidy(t).split(/(?<=[.!?])\\s+/).map((s) => s.trim()).filter(Boolean);\nconst hasMarker = (s) => /\\[\\s*[EN]\\d{1,3}/i.test(s);\nconst spoken = (t) => String(t || '').replace(/\\[[^\\]]*\\]/g, '').replace(/\\s{2,}/g, ' ').trim();\n\n// --------------------------------------------------------- claim rules ----\n// Spelled-out figures are statistics too (\"Thirty percent\", \"doubled\", \"one in five\").\nconst NUMW = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)';\nconst SPELLED_STAT = new RegExp('\\\\b' + NUMW + '(?:[- ]' + NUMW + ')?\\\\s+per\\\\s?cent\\\\b' +\n  '|\\\\b(?:two|three|four|five|six|ten)[- ]?fold\\\\b' +\n  '|\\\\b(?:doubled|tripled|quadrupled|halved)\\\\b' +\n  '|\\\\b(?:twice|' + NUMW + '\\\\s+times)\\\\s+(?:as|more|less|faster|slower|higher|lower|fewer|better|worse|longer|shorter)\\\\b' +\n  '|\\\\bone\\\\s+in\\\\s+' + NUMW + '\\\\b' +\n  '|\\\\b(?:half|a\\\\s+third|a\\\\s+quarter|two[- ]thirds|three[- ]quarters)\\\\s+of\\\\s+(?:all\\\\s+|the\\\\s+)?[a-z]+s\\\\b', 'i');\nconst NEGATED = /\\b(not|never|no|nor|isn't|aren't|without|rather than|instead of)\\s+(?:\\w+\\s+){0,3}(cures?|curing|guarantee[sd]?|miracle|clinically|scientifically|proven)\\b/i;\nconst RULES = [\n  { code: 'UNCITED_STATISTIC', re: /\\d+(?:\\.\\d+)?\\s?(?:%|percent\\b)|\\b\\d+(?:\\.\\d+)?[- ]fold\\b|\\bp\\s?[<=]\\s?0?\\.\\d+|\\b(?:a|an)\\s+\\d+(?:\\.\\d+)?\\s*(?:%|percent)?\\s*(?:decrease|increase|reduction|improvement|drop|rise)\\b/i,\n    level: (cited) => (cited ? null : 'blocking') },\n  { code: 'UNCITED_STATISTIC', re: SPELLED_STAT, level: (cited) => (cited ? null : 'blocking') },\n  { code: 'UNSOURCED_STUDY_CLAIM', re: /\\b(?:a\\s+(?:new\\s+)?study|studies\\s+(?:show|found|suggest)|research\\s+(?:shows|found|suggests)|according\\s+to\\s+[^.]{0,40}(?:study|paper|trial|report))\\b/i,\n    level: (cited) => (cited ? null : 'blocking') },\n  { code: 'FIRST_PERSON_DEPLOYMENT', re: /\\b(?:at|in)\\s+(?:our|my)\\s+(?:facility|hospital|department|trust|clinic|practice|site|unit)\\b|\\bwe\\s+(?:implemented|deployed|rolled\\s+out|installed|introduced)\\b/i, level: () => 'blocking' },\n  { code: 'FIRST_PERSON_BUILD', re: /\\b(?:I|we)\\s+(?:just\\s+|recently\\s+)?(?:built|made|created|developed|designed|coded|wrote|set\\s+up|wired\\s+up|put\\s+together|automated|shipped|launched)\\b/, level: () => 'blocking' },\n  { code: 'INVENTED_EXPERIENCE', re: /\\b(?:our|my)\\s+(?:patients?|clients?|radiographers|team|colleagues)\\b|\\bI(?:'ve| have)\\s+(?:seen|used|treated|worked)\\b|\\bfirst-hand\\b/i, level: () => 'blocking' },\n  { code: 'FREETEXT_CITATION', re: /\\(([A-Z][A-Za-z'’-]+(?:\\s+et al\\.?|\\s*(?:&|and)\\s*[A-Z][A-Za-z'’-]+)?),?\\s+(?:19|20)\\d{2}[a-z]?\\)/, level: () => 'blocking' },\n  { code: 'CURE_PROMISE', re: /\\b(cures?|curing|guarantee[sd]?|miracle|clinically proven|scientifically proven|proven to|100% accurate|never fails|always works|eliminates all)\\b/i,\n    level: (cited, s) => (NEGATED.test(s) ? null : 'blocking') },\n  { code: 'GENERIC_FILLER', re: /\\b(?:in\\s+today'?s\\s+video|let'?s\\s+dive\\s+(?:in|into)|buckle\\s+up|without\\s+further\\s+ado|in\\s+this\\s+video,?\\s+(?:I|we)|welcome\\s+back|smash\\s+(?:that|the)\\s+like)\\b/i, level: () => 'blocking' },\n  { code: 'HYPE', re: /\\b(?:game[- ]?changer|revolutioni[sz]e|the\\s+future\\s+is\\s+bright|unlock\\s+the\\s+power|next\\s+level|cutting[- ]edge|paradigm\\s+shift)\\b/i, level: () => 'advisory' },\n  // \"Radiologist\" is legitimate vocabulary; it is wrong only when it addresses the audience\n  // (radiographers). Advisory, so a person decides.\n  { code: 'PROFESSION_CONFUSION', re: /\\bradiologists?\\b/i, level: () => 'advisory' },\n];\nconst CLAIMISH = /\\b(improv|reduc|increas|decreas|enhanc|boost|lower|accelerat|effective|benefit|evidence|stud(?:y|ies)|research|trial|found|shown|showed|demonstrat|associated|linked|accura|sensitiv|specific)\\w*/i;\n\n// A bullet is an on-screen fragment and carries no marker. Its figures count as cited when the\n// same section's narration states every one of them in a cited sentence.\nconst figures = (s) => String(s).match(/\\d+(?:\\.\\d+)?/g) || [];\n\nconst claims = [];\nfunction checkText(text, where, sectionNo, isNarration, citedFigures) {\n  const out = [];\n  for (const s of sentences(text)) {\n    const f = figures(s);\n    const cited = hasMarker(s) || (citedFigures && f.length > 0 && f.every((n) => citedFigures.has(n)));\n    let status = cited ? 'cited' : null;\n    for (const rule of RULES) {\n      if (!rule.re.test(s)) continue;\n      const level = rule.level(cited, s);\n      if (!level) continue;\n      flag(level === 'blocking' ? blocking : advisory, rule.code, where, s);\n      if (level === 'blocking') status = 'blocked';\n    }\n    const r = resolve(s, where);\n    if (isNarration) {\n      if (!status && CLAIMISH.test(s)) { status = 'uncited'; flag(advisory, 'UNCITED_CLAIM', where, s); }\n      if (status) claims.push({ section_no: sectionNo, text: r.text, markers: r.markers, status });\n    }\n    out.push(r);\n  }\n  return { text: out.map((r) => r.text).join(' '), markers: [...new Set(out.flatMap((r) => r.markers))] };\n}\n\n// ------------------------------------------------------------- script -----\nconst secMin = Number(rt.sections.min), secMax = Number(rt.sections.max);\nconst rawSections = Array.isArray(script.sections) ? script.sections : [];\nif (rawSections.length < secMin || rawSections.length > secMax) {\n  flag(blocking, 'SECTION_COUNT', 'script', rawSections.length + ' sections (allowed ' + secMin + '-' + secMax + ')');\n}\nconst intro = checkText(script.intro_notes, 'intro', 0, true);\nconst sections = rawSections.map((s, i) => {\n  const where = 'section ' + (i + 1);\n  if (!s || !String(s.title || '').trim()) flag(blocking, 'SECTION_INVALID', where, 'missing title');\n  if (!String((s && s.notes) || '').trim()) flag(blocking, 'SECTION_INVALID', where, 'no narration');\n  const notes = checkText(s && s.notes, where, i + 1, true);\n  const citedFigures = new Set(sentences(s && s.notes).filter(hasMarker).flatMap(figures));\n  const bullets = (Array.isArray(s && s.bullets) ? s.bullets : []).map((b) => checkText(b, where + ' bullet', i + 1, false, citedFigures));\n  if (!bullets.length) flag(blocking, 'SECTION_INVALID', where, 'no on-screen points');\n  const markers = new Set([...bullets.flatMap((b) => b.markers), ...notes.markers]);\n  return { title: String((s && s.title) || '').trim(), bullets: bullets.map((b) => b.text), notes: notes.text,\n    refs: [...markers].map((m) => order.indexOf(m) + 1).sort((a, b) => a - b) };\n});\nconst takeaways = (Array.isArray(script.takeaways) ? script.takeaways : []).map((t) => checkText(t, 'takeaways', sections.length + 1, false).text);\n\n// Pacing. The storyboard draws one visual per sentence only when it finds something to draw,\n// and refuses 14 s with nothing new on screen (live test 2: a 31-word sentence held a section\n// still; 25-word takeaways with markers left the recap empty for 22.9 s). A takeaway is the\n// lesson, not the evidence: short, no marker, no figure -- the sections carry the citations.\n(Array.isArray(script.takeaways) ? script.takeaways : []).forEach((t, i) => {\n  const why = [];\n  const n = spoken(t).split(/\\s+/).filter(Boolean).length;\n  if (n > 15) why.push(n + ' words (at most 15)');\n  if (hasMarker(t)) why.push('a citation marker');\n  if (figures(spoken(t)).length) why.push('a figure');\n  if (why.length) flag(blocking, 'TAKEAWAY_FORM', 'takeaway ' + (i + 1), String(t).trim() + ' -- has ' + why.join(', ') + '; make it one short plain sentence');\n});\n[['intro', script.intro_notes], ...rawSections.map((x, i) => ['section ' + (i + 1), x && x.notes])].forEach(([where, text]) => {\n  for (const st of sentences(text)) {\n    const n = spoken(st).split(/\\s+/).filter(Boolean).length;\n    if (n > 30) flag(blocking, 'SENTENCE_LENGTH', where, n + ' words in one sentence (at most 30); split it: ' + st.slice(0, 80));\n  }\n});\n// The recap is COMPUTED from the takeaways, as GymRamp's default: the storyboard shows a\n// takeaway only if it is spoken word for word, and a paraphrased recap fails its check.\nconst recap = 'To recap. ' + (Array.isArray(script.takeaways) ? script.takeaways : [])\n  .map((t) => String(t).trim().replace(/([^.!?])$/, '$1.')).join(' ');\nconst takeawaysNotes = checkText(recap, 'takeaways', sections.length + 1, true);\nconst seo = script.seo || {};\nif (!String(seo.title || '').trim()) flag(blocking, 'SEO_TITLE', 'seo', 'no YouTube title');\nelse if (String(seo.title).length > 70) flag(advisory, 'SEO_TITLE_LONG', 'seo', seo.title.length + ' characters; it will be shortened to 100 at most');\nfor (const t of [seo.title, seo.description]) checkText(t, 'seo', null, false);\n\n// ---------------------------------------------------- length and budget ----\nconst narration = [intro.text, ...sections.map((s) => s.notes), takeawaysNotes.text].map(spoken);\nconst words = narration.join(' ').split(/\\s+/).filter(Boolean).length;\nconst lo = Math.round(rt.word_target.min * 0.9), hi = Math.round(rt.word_target.max * 1.1);\nif (words < lo || words > hi) {\n  flag(blocking, 'LENGTH', 'script', words + ' narration words; allowed ' + lo + '-' + hi + ' (target ' + rt.word_target.min + '-' + rt.word_target.max + ')' +\n    (words > hi ? '; cut at least ' + (words - rt.word_target.max) + ' words' : ''));\n}\n// The title page holds while the intro is spoken, and the storyboard refuses any 14 s in which\n// nothing changes on screen -- a refusal that comes AFTER the voice is paid for. ~30 words is\n// ~12 s of narration.\nconst introWords = spoken(intro.text).split(/\\s+/).filter(Boolean).length;\nconst introMax = Number(rt.intro_max_words) || 30;\nif (introWords > introMax) {\n  flag(blocking, 'INTRO_LENGTH', 'intro', introWords + ' words; at most ' + introMax + ' (the title screen holds while it is spoken); cut at least ' + (introWords - introMax) + ' words');\n}\n// The worker adds one closing line on the sources page (~70 characters).\nconst narrationChars = narration.join(' ').length + 70;\n// The reviser is told a word count, not characters: models count words far better. Aim for 93%\n// of the cap at ~7 characters a word (measured on the first live scripts), so one pass lands.\nif (narrationChars > Number(rt.max_tts_chars)) {\n  const cut = Math.ceil((narrationChars - Number(rt.max_tts_chars) * 0.93) / 7);\n  flag(blocking, 'NARRATION_BUDGET', 'script', narrationChars + ' characters, over MAX_TTS_CHARS=' + rt.max_tts_chars + '; cut at least ' + cut + ' words');\n}\n\n// A video built on evidence must show it. Without this, a script that cites nothing passes.\nconst minSources = Math.min(Number(rt.min_relevant_sources) || 3, evidence.length);\nif (order.length < minSources) {\n  flag(blocking, 'TOO_FEW_SOURCES', 'script', order.length + ' different sources cited; at least ' + minSources +\n    ' required. End each sentence that uses the evidence with its marker, e.g. [E02].');\n}\n\nconst references = order.map((m, i) => {\n  const e = byMarker.get(m);\n  return { n: i + 1, marker: m, kind: e.kind, citation: e.citation, url: e.url, year: e.year, design: e.design, source_id: e.source_id };\n});\n\nreturn [{\n  json: {\n    passed: blocking.length === 0,\n    blocking,\n    advisory,\n    references,\n    claims,\n    words,\n    narration_chars: narrationChars,\n    script: { title: String(script.title || '').trim(), subtitle: String(script.subtitle || '').trim(), intro_notes: intro.text,\n      sections, takeaways, takeaways_notes: takeawaysNotes.text, seo },\n  },\n  pairedItem: { item: 0 },\n}];\n"
+      },
+      "id": "996f70e1-f89f-57f5-8bb1-9246a5cf7c4c"
+    },
+    {
+      "name": "Editor Passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2400,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.passed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "eeb21b89-b988-5d97-86e6-4836c5fad18f"
+    },
+    {
+      "name": "Judge · Recheck",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2640,
+        320
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Script:\n{{ ((s) => 'Title: ' + s.title + '\\nIntro: ' + s.intro_notes + '\\n\\n' + (s.sections || []).map((x, i) => 'Section ' + (i + 1) + ': ' + x.title + '\\nBullets: ' + (x.bullets || []).join(' | ') + '\\nNarration: ' + x.notes).join('\\n\\n') + '\\n\\nTakeaways: ' + (s.takeaways || []).join(' | '))($json.script).replace(/[{}]/g, '') }}\n\nSources:\n{{ $json.references.map((r) => r.n + '. ' + r.citation).join('\\n').replace(/[{}]/g, '') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You review a finished script for one educational YouTube video about AI and radiography, as a careful editor. Another model wrote it.\n\nList anything a viewer could be misled by: a claim stronger than its source, a missing limitation, confusion between radiographers and radiologists, advice outside a radiographer's scope, or wording that sounds like a personal experience. Quote the exact words and say why in one sentence.\n\nGive each finding a severity:\n- fix: the statement is factually or clinically wrong, gives unsafe advice, or says something its source does not support. A radiographer acting on it could harm a patient or misinform a colleague.\n- note: a nuance, a hedge or a style point that a careful reviewer might want to soften.\nUse fix sparingly and only for real errors. Most scripts have none.\n\nIf nothing is wrong, return an empty list. Do not rewrite the script."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "id": "67639e61-e447-52d3-8f9f-4797373c5bdc"
+    },
+    {
+      "name": "Judge · Recheck · Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2560,
+        540
+      ],
+      "parameters": {
+        "model": "openai/gpt-5.6-luna",
+        "options": {
+          "temperature": 0,
+          "timeout": 240000,
+          "maxRetries": 2
+        }
+      },
+      "id": "17d748d1-e3b1-5080-8d12-ad6fdc4cbf4a"
+    },
+    {
+      "name": "Judge · Recheck · Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2760,
+        540
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "autoFix": true,
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"findings\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"quote\": {\n            \"type\": \"string\"\n          },\n          \"why\": {\n            \"type\": \"string\"\n          },\n          \"severity\": {\n            \"type\": \"string\",\n            \"enum\": [\n              \"fix\",\n              \"note\"\n            ]\n          }\n        },\n        \"required\": [\n          \"quote\",\n          \"why\",\n          \"severity\"\n        ],\n        \"additionalProperties\": false\n      },\n      \"maxItems\": 10\n    }\n  },\n  \"required\": [\n    \"findings\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "id": "31011cbb-e695-5924-8120-cbdb49225ffd"
+    },
+    {
+      "name": "Judge · Recheck · Fixer",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        2760,
+        740
+      ],
+      "parameters": {
+        "model": "openai/gpt-5.4-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "9b2b049e-d574-5354-876e-6634465736d4"
+    },
+    {
+      "name": "Finalize Script",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: picks the version that passed last (writer, revision or editor rewrite) and folds the judge's findings in as advisory — the judge never blocks.\n// n8n Code node: \"Finalize Script\"   (YT · Build Script)\n//\n// The judge is a different vendor from the writer, so it does not share the writer's\n// blind spots. Findings it marks \"fix\" (wrong, unsafe or misleading) get ONE editor rewrite\n// upstream, which must pass the claim gate again. An accepted rewrite becomes the result and\n// its recheck replaces the first findings; a rejected or failed rewrite keeps the version that\n// already passed, and the reviewer is told why. A judge that failed or never ran (the script\n// was blocked) contributes nothing.\n\n// first(0), never first(): with no branch, n8n reads the output that links the node HERE, and\n// Judge Script reaches this node only through its error output, which is empty on success.\nconst findingsOf = (name) => {\n  const n = $(name);\n  if (!n.isExecuted) return [];\n  const it = n.first(0);\n  const j = (it && it.json) || {};\n  const o = j.output && typeof j.output === 'object' ? j.output : j;\n  return Array.isArray(o.findings) ? o.findings : [];\n};\nconst asAdvisory = (f) => ({ code: f.severity === 'fix' ? 'EDITOR_FIX' : 'EDITOR', where: 'judge',\n  detail: String(f.quote || '') + ' — ' + String(f.why || '') });\n\nconst retry = $('Claim Gate · Retry');\nconst before = retry.isExecuted ? retry.first(0).json : $('Claim Gate').first(0).json;\nconst editorGate = $('Claim Gate · Editor');\nconst editor = editorGate.isExecuted ? editorGate.first(0).json : null;\nconst edited = !!(editor && editor.passed);\nconst first = findingsOf('Judge Script');\n\nconst g = edited ? editor : before;\nconst advisory = (g.advisory || []).concat((edited ? findingsOf('Judge · Recheck') : first).map(asAdvisory));\nif (editor && !editor.passed) {\n  advisory.push({ code: 'EDITOR_REWRITE_REJECTED', where: 'judge',\n    detail: 'The automatic rewrite for the editor findings failed the claim gate (' + (editor.blocking || []).map((b) => b.code).join(', ') +\n      '), so the earlier version is kept.' });\n}\nreturn [{ json: { ok: true, revised: retry.isExecuted, ...g, edited, editor_fixes: edited ? first.filter((f) => f.severity === 'fix') : [], advisory },\n  pairedItem: { item: 0 } }];\n"
+      },
+      "id": "76a92dc2-6c63-534a-8254-30e7650b4a2f"
+    },
+    {
+      "name": "Pacing Check?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3120,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.passed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "e9f97eab-aa28-5fd0-85a8-41ae1651b1bd"
+    },
+    {
+      "name": "Precheck Body",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: maps a gated script onto the worker's VideoJobRequest contract for the free storyboard pre-check.\n// n8n Code node: \"Precheck Body\" and \"Precheck Body · Pacing\"   (YT · Build Script)\n//\n// The same package \"Build Video Job\" sends, so the pre-check judges exactly what would be\n// rendered; test-code.js asserts the two bodies agree field by field. Nothing is voiced or\n// rendered: POST /video/jobs/precheck only runs the storyboard on estimated timings.\n\nconst runtime = $('Start').first(0).json.config.runtime;\nconst g = $input.first().json;\nconst s = g.script;\n\nreturn [{\n  json: {\n    body: {\n      brand: runtime.brand,\n      slug: 'precheck',\n      version: 1,\n      attempt: 1,\n      title: s.title,\n      subtitle: s.subtitle || '',\n      intro_notes: s.intro_notes || '',\n      sections: s.sections.map((x) => ({ title: x.title, bullets: x.bullets, notes: x.notes, refs: (x.refs || []).map(Number) })),\n      takeaways: s.takeaways || [],\n      takeaways_notes: s.takeaways_notes || '',\n      references: (g.references || []).map((r) => ({ n: Number(r.n), citation: r.citation, url: r.url, year: r.year, design: r.design })),\n      references_notes: 'Every source behind this video is listed here and in the description.',\n      tts_provider: runtime.tts_provider,\n      transcribe: runtime.transcribe !== false,\n    },\n  },\n  pairedItem: { item: 0 },\n}];\n"
+      },
+      "id": "c09ab0b9-e5bd-51e0-8a07-ba4742413686"
+    },
+    {
+      "name": "Storyboard Precheck",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3600,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Start').first().json.config.runtime.worker_url }}/video/jobs/precheck",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "f5eb8192-6fcd-533a-8e36-3d99cc136464"
+    },
+    {
+      "name": "Pacing OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3840,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "6d682f28-4b2d-55f2-8c2f-43ac4ac55aeb"
+    },
+    {
+      "name": "Revise · Pacing",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        3840,
+        320
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=The video storyboard found these problems: parts where nothing new would appear on screen, or that would show plain text only. Fix each one in the part it names, using the sentence forms in your rules, and copy everything else word for word.\nProblems to fix:\n{{ $('Storyboard Precheck').first(0).json.problems.map((p) => '- STORYBOARD_PACING: ' + p).join('\\n').replace(/[{}]/g, '') }}\n\nPrevious script:\n{{ ((s) => 'Title: ' + s.title + '\\nIntro: ' + s.intro_notes + '\\n\\n' + (s.sections || []).map((x, i) => 'Section ' + (i + 1) + ': ' + x.title + '\\nBullets: ' + (x.bullets || []).join(' | ') + '\\nNarration: ' + x.notes).join('\\n\\n') + '\\n\\nTakeaways: ' + (s.takeaways || []).join(' | '))(((r) => r.output || r)(($('Claim Gate · Editor').isExecuted && $('Claim Gate · Editor').first(0).json.passed ? $('Revise · Editor') : ($('Revise Script').isExecuted ? $('Revise Script') : $('Write Script'))).first(0).json)).replace(/[{}]/g, '') }}\n\nTopic: {{ $('Start').first().json.topic.title_hint.replace(/[{}]/g, '') }}\nAngle: {{ $('Start').first().json.analysis.angle.replace(/[{}]/g, '') }}\n\nEvidence pack (cite only these markers):\n{{ $('Start').first().json.evidence.map((e) => e.marker + ' [' + e.kind + ', ' + e.design + ', ' + e.year + '] ' + e.citation + ' — ' + e.summary).join('\\n\\n').replace(/[{}]/g, '') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You revise a script for one short educational YouTube video about AI and radiography, because checks rejected it.\n\nYou are given the previous script, the list of problems and the evidence pack. Fix every problem, and copy every part the problems do not name word for word: the same intro, sections, bullets and takeaways. Do not move a figure or a claim from one part into another.\n\nIf a problem is LENGTH, NARRATION_BUDGET or INTRO_LENGTH, cut whole sentences, uncited ones first, until it fits; never pad or split a cited sentence. If a problem is TOO_FEW_SOURCES, add the markers to the sentences the evidence supports. Remove any number, study claim or personal story you cannot support with a marker.\n\nThe finished script must still follow every rule the writer was given:\n\nAudience: radiographers, imaging technologists, healthcare professionals curious about AI, and AI practitioners curious about medical imaging. Speak to radiographers, the professionals who acquire images. Do not address radiologists, who report them.\n\nStructure, exactly:\n- title, under 60 characters, plain and specific, no clickbait.\n- subtitle, one line.\n- intro_notes: 1 or 2 sentences, at most 30 words and no figures, that say what the viewer will understand by the end. The title screen holds while it is spoken.\n- sections: 5 to 7 sections. Each has a short title, 2 to 4 bullets and notes. Bullets are short on-screen fragments, 3 to 8 words: a phrase the narration says nearly word for word, never a question, never a citation marker. notes is the narration for that section: 3 to 5 sentences, none longer than 30 words. The screen builds one visual per sentence, so a list of 2 to 4 named items, a contrast or a study result gives it something to show.\n- takeaways: 2 to 4 sentences, each at most 15 words, with no citation markers and no figures: the lesson, not the evidence. They are read aloud word for word as the recap, so write them as complete spoken sentences.\n- seo: a YouTube title under 60 characters, a description of 2 to 4 sentences, and 5 to 10 tags.\n\nHow the screen is built. The video draws a picture only for sentences in these forms, so give every section at least one of them, and open with the roadmap:\n- Roadmap: the intro ends by listing three things the viewer will learn as short clauses. Example: By the end, you will know what triage AI does, why context matters, and how to question it before go-live.\n- Named list of three: an icon row. Example: Positioning, exposure, and the decision to repeat stay with the radiographer.\n- Specific study: a study card. Name the population and what was found, with its marker, using only what the evidence pack says. Form: In <population>, <what the study found> [E02].\n- Contrast: a caution chip. Example: The model reorders the worklist, but image quality is still checked by the radiographer.\n- Consequence: a link chip. Example: That means an unflagged film is not a normal film.\n- Scope: a do and don't pair. Example: Treat the flag as a prompt, not a diagnosis.\n- Two time points, only when the evidence reports both: At <time>, <finding>, but at <time>, <finding> [E03].\nMake one takeaway a contrast and the last one what the radiographer should do.\n\nLength: the narration across intro_notes, every section's notes and the takeaways must total 340 to 380 words. This is a hard limit set by the voice budget: a longer script is rejected.\n\nCitations:\n- Cite only with the markers in the evidence pack, written exactly as given, in square brackets at the end of the sentence they support, before the full stop. Example: Triage changes the reading order of the worklist [E02].\n- Every number, percentage or study result must carry a marker, and is written in digits (\"30%\", \"1 in 5\"), never in words. A sentence that says a study, a review or research found something must carry a marker.\n- Cite at least 3 different markers across the script. A script with fewer is rejected.\n- Never write author names with years, and never cite anything that is not in the pack.\n\nNever:\n- Invent a hospital, a deployment, a team, a measurement or a personal story. Do not write in the first person about building, deploying or using anything.\n- Use YouTube filler such as welcome back, let us dive in, or in today's video.\n- Use hype such as game changer or revolutionise.\n- Promise outcomes. Describe what the evidence reports, and say where it is limited.\n\nSpecific means concrete and actionable: a named step in the workflow, a check the radiographer makes, a question to ask before a tool goes live. It never means a number the pack does not contain."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "id": "8a33c483-21ee-5f56-84cb-f8e660c4baf7"
+    },
+    {
+      "name": "Revise · Pacing · Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        3760,
+        540
+      ],
+      "parameters": {
+        "model": "anthropic/claude-sonnet-4.5",
+        "options": {
+          "temperature": 0.3,
+          "timeout": 240000,
+          "maxRetries": 2
+        }
+      },
+      "id": "ded72ad7-05d0-5230-8b0a-847446436712"
+    },
+    {
+      "name": "Revise · Pacing · Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        3960,
+        540
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "autoFix": true,
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\"\n    },\n    \"subtitle\": {\n      \"type\": \"string\"\n    },\n    \"intro_notes\": {\n      \"type\": \"string\"\n    },\n    \"sections\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"title\": {\n            \"type\": \"string\"\n          },\n          \"bullets\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"string\"\n            },\n            \"minItems\": 2,\n            \"maxItems\": 4\n          },\n          \"notes\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"title\",\n          \"bullets\",\n          \"notes\"\n        ],\n        \"additionalProperties\": false\n      },\n      \"minItems\": 5,\n      \"maxItems\": 7\n    },\n    \"takeaways\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"minItems\": 2,\n      \"maxItems\": 4\n    },\n    \"seo\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"title\": {\n          \"type\": \"string\"\n        },\n        \"description\": {\n          \"type\": \"string\"\n        },\n        \"tags\": {\n          \"type\": \"array\",\n          \"items\": {\n            \"type\": \"string\"\n          },\n          \"maxItems\": 10\n        }\n      },\n      \"required\": [\n        \"title\",\n        \"description\",\n        \"tags\"\n      ],\n      \"additionalProperties\": false\n    }\n  },\n  \"required\": [\n    \"title\",\n    \"subtitle\",\n    \"intro_notes\",\n    \"sections\",\n    \"takeaways\",\n    \"seo\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "id": "f8c891bd-8d4a-51fc-86b1-943fa0e3862b"
+    },
+    {
+      "name": "Revise · Pacing · Fixer",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        3960,
+        740
+      ],
+      "parameters": {
+        "model": "openai/gpt-5.4-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "3efff13a-12de-5b24-866c-2e387fbe417d"
+    },
+    {
+      "name": "Claim Gate · Pacing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4080,
+        320
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: the deterministic control between an AI-written script and anything a person is asked to approve; zero LLM calls, rules no native node can express.\n// n8n Code node: \"Claim Gate\" and \"Claim Gate · Retry\"   (YT · Build Script) — same code.\n//\n// GymRamp's Citation & Claim Gate (code/citation-gate.js) plus the YT Autopilot's\n// fabrication checks (Editorial Checks, after execution 654 invented \"At our facility,\n// we implemented an AI agent... a 30% decrease\"):\n//\n// 1. Citations. Writers cite only with evidence markers ([E01] studies, [N01] news). Unknown\n//    markers block; real ones are renumbered [1], [2]... by first appearance and the\n//    reference list is COMPUTED from the evidence rows — an invented reference cannot exist.\n// 2. Claims. Every narrated sentence is stored as cited / uncited / blocked with its markers.\n// 3. Forbidden claim classes block outright instead of being fact-checked: uncited\n//    statistics, uncited \"a study found\", invented first-person deployments or builds,\n//    author-year citations the writer made up, cure promises, generic YouTube filler.\n// 4. Structure and budget — 5-7 sections, word target, narration characters — are checked\n//    BEFORE any voice credit is spent.\n// Blocking findings stop production; advisory findings travel to the reviewer.\n\nconst start = $('Start').first().json;\nconst rt = start.config.runtime;\nconst raw = $input.first().json || {};\nconst script = raw.output && typeof raw.output === 'object' ? raw.output : raw;\nconst evidence = start.evidence || [];\nconst byMarker = new Map(evidence.map((e) => [e.marker, e]));\n\nconst blocking = [];\nconst advisory = [];\nconst flag = (list, code, where, detail) => list.push({ code, where, detail: String(detail).slice(0, 300) });\n\n// ------------------------------------------------------------- markers ----\nconst order = [];\nconst GROUP = /\\[\\s*([EN]\\d{1,3}(?:\\s*[,;&]\\s*[EN]\\d{1,3})*)\\s*\\]/gi;\nconst norm = (m) => m[0].toUpperCase() + String(parseInt(m.slice(1), 10)).padStart(2, '0');\nfunction resolve(text, where) {\n  const found = [];\n  const out = String(text || '').replace(GROUP, (_, inner) => {\n    const nums = [];\n    for (const part of inner.split(/[,;&]/)) {\n      const m = norm(part.trim());\n      if (!byMarker.has(m)) { flag(blocking, 'UNKNOWN_MARKER', where, m + ' is not in the evidence pack'); continue; }\n      if (!order.includes(m)) order.push(m);\n      if (!found.includes(m)) found.push(m);\n      nums.push(order.indexOf(m) + 1);\n    }\n    return nums.length ? '[' + [...new Set(nums)].sort((a, b) => a - b).join(', ') + ']' : '';\n  });\n  return { text: out.replace(/\\s+([.,;:])/g, '$1').replace(/\\s{2,}/g, ' ').trim(), markers: found };\n}\n// A marker after the full stop (\"...film. [E02]\") would cite the NEXT sentence; move it back.\nconst TRAILING = /([.!?])\\s*(\\[\\s*[EN]\\d{1,3}(?:\\s*[,;&]\\s*[EN]\\d{1,3})*\\s*\\])/gi;\nconst tidy = (t) => String(t || '').replace(TRAILING, ' $2$1');\nconst sentences = (t) => tidy(t).split(/(?<=[.!?])\\s+/).map((s) => s.trim()).filter(Boolean);\nconst hasMarker = (s) => /\\[\\s*[EN]\\d{1,3}/i.test(s);\nconst spoken = (t) => String(t || '').replace(/\\[[^\\]]*\\]/g, '').replace(/\\s{2,}/g, ' ').trim();\n\n// --------------------------------------------------------- claim rules ----\n// Spelled-out figures are statistics too (\"Thirty percent\", \"doubled\", \"one in five\").\nconst NUMW = '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)';\nconst SPELLED_STAT = new RegExp('\\\\b' + NUMW + '(?:[- ]' + NUMW + ')?\\\\s+per\\\\s?cent\\\\b' +\n  '|\\\\b(?:two|three|four|five|six|ten)[- ]?fold\\\\b' +\n  '|\\\\b(?:doubled|tripled|quadrupled|halved)\\\\b' +\n  '|\\\\b(?:twice|' + NUMW + '\\\\s+times)\\\\s+(?:as|more|less|faster|slower|higher|lower|fewer|better|worse|longer|shorter)\\\\b' +\n  '|\\\\bone\\\\s+in\\\\s+' + NUMW + '\\\\b' +\n  '|\\\\b(?:half|a\\\\s+third|a\\\\s+quarter|two[- ]thirds|three[- ]quarters)\\\\s+of\\\\s+(?:all\\\\s+|the\\\\s+)?[a-z]+s\\\\b', 'i');\nconst NEGATED = /\\b(not|never|no|nor|isn't|aren't|without|rather than|instead of)\\s+(?:\\w+\\s+){0,3}(cures?|curing|guarantee[sd]?|miracle|clinically|scientifically|proven)\\b/i;\nconst RULES = [\n  { code: 'UNCITED_STATISTIC', re: /\\d+(?:\\.\\d+)?\\s?(?:%|percent\\b)|\\b\\d+(?:\\.\\d+)?[- ]fold\\b|\\bp\\s?[<=]\\s?0?\\.\\d+|\\b(?:a|an)\\s+\\d+(?:\\.\\d+)?\\s*(?:%|percent)?\\s*(?:decrease|increase|reduction|improvement|drop|rise)\\b/i,\n    level: (cited) => (cited ? null : 'blocking') },\n  { code: 'UNCITED_STATISTIC', re: SPELLED_STAT, level: (cited) => (cited ? null : 'blocking') },\n  { code: 'UNSOURCED_STUDY_CLAIM', re: /\\b(?:a\\s+(?:new\\s+)?study|studies\\s+(?:show|found|suggest)|research\\s+(?:shows|found|suggests)|according\\s+to\\s+[^.]{0,40}(?:study|paper|trial|report))\\b/i,\n    level: (cited) => (cited ? null : 'blocking') },\n  { code: 'FIRST_PERSON_DEPLOYMENT', re: /\\b(?:at|in)\\s+(?:our|my)\\s+(?:facility|hospital|department|trust|clinic|practice|site|unit)\\b|\\bwe\\s+(?:implemented|deployed|rolled\\s+out|installed|introduced)\\b/i, level: () => 'blocking' },\n  { code: 'FIRST_PERSON_BUILD', re: /\\b(?:I|we)\\s+(?:just\\s+|recently\\s+)?(?:built|made|created|developed|designed|coded|wrote|set\\s+up|wired\\s+up|put\\s+together|automated|shipped|launched)\\b/, level: () => 'blocking' },\n  { code: 'INVENTED_EXPERIENCE', re: /\\b(?:our|my)\\s+(?:patients?|clients?|radiographers|team|colleagues)\\b|\\bI(?:'ve| have)\\s+(?:seen|used|treated|worked)\\b|\\bfirst-hand\\b/i, level: () => 'blocking' },\n  { code: 'FREETEXT_CITATION', re: /\\(([A-Z][A-Za-z'’-]+(?:\\s+et al\\.?|\\s*(?:&|and)\\s*[A-Z][A-Za-z'’-]+)?),?\\s+(?:19|20)\\d{2}[a-z]?\\)/, level: () => 'blocking' },\n  { code: 'CURE_PROMISE', re: /\\b(cures?|curing|guarantee[sd]?|miracle|clinically proven|scientifically proven|proven to|100% accurate|never fails|always works|eliminates all)\\b/i,\n    level: (cited, s) => (NEGATED.test(s) ? null : 'blocking') },\n  { code: 'GENERIC_FILLER', re: /\\b(?:in\\s+today'?s\\s+video|let'?s\\s+dive\\s+(?:in|into)|buckle\\s+up|without\\s+further\\s+ado|in\\s+this\\s+video,?\\s+(?:I|we)|welcome\\s+back|smash\\s+(?:that|the)\\s+like)\\b/i, level: () => 'blocking' },\n  { code: 'HYPE', re: /\\b(?:game[- ]?changer|revolutioni[sz]e|the\\s+future\\s+is\\s+bright|unlock\\s+the\\s+power|next\\s+level|cutting[- ]edge|paradigm\\s+shift)\\b/i, level: () => 'advisory' },\n  // \"Radiologist\" is legitimate vocabulary; it is wrong only when it addresses the audience\n  // (radiographers). Advisory, so a person decides.\n  { code: 'PROFESSION_CONFUSION', re: /\\bradiologists?\\b/i, level: () => 'advisory' },\n];\nconst CLAIMISH = /\\b(improv|reduc|increas|decreas|enhanc|boost|lower|accelerat|effective|benefit|evidence|stud(?:y|ies)|research|trial|found|shown|showed|demonstrat|associated|linked|accura|sensitiv|specific)\\w*/i;\n\n// A bullet is an on-screen fragment and carries no marker. Its figures count as cited when the\n// same section's narration states every one of them in a cited sentence.\nconst figures = (s) => String(s).match(/\\d+(?:\\.\\d+)?/g) || [];\n\nconst claims = [];\nfunction checkText(text, where, sectionNo, isNarration, citedFigures) {\n  const out = [];\n  for (const s of sentences(text)) {\n    const f = figures(s);\n    const cited = hasMarker(s) || (citedFigures && f.length > 0 && f.every((n) => citedFigures.has(n)));\n    let status = cited ? 'cited' : null;\n    for (const rule of RULES) {\n      if (!rule.re.test(s)) continue;\n      const level = rule.level(cited, s);\n      if (!level) continue;\n      flag(level === 'blocking' ? blocking : advisory, rule.code, where, s);\n      if (level === 'blocking') status = 'blocked';\n    }\n    const r = resolve(s, where);\n    if (isNarration) {\n      if (!status && CLAIMISH.test(s)) { status = 'uncited'; flag(advisory, 'UNCITED_CLAIM', where, s); }\n      if (status) claims.push({ section_no: sectionNo, text: r.text, markers: r.markers, status });\n    }\n    out.push(r);\n  }\n  return { text: out.map((r) => r.text).join(' '), markers: [...new Set(out.flatMap((r) => r.markers))] };\n}\n\n// ------------------------------------------------------------- script -----\nconst secMin = Number(rt.sections.min), secMax = Number(rt.sections.max);\nconst rawSections = Array.isArray(script.sections) ? script.sections : [];\nif (rawSections.length < secMin || rawSections.length > secMax) {\n  flag(blocking, 'SECTION_COUNT', 'script', rawSections.length + ' sections (allowed ' + secMin + '-' + secMax + ')');\n}\nconst intro = checkText(script.intro_notes, 'intro', 0, true);\nconst sections = rawSections.map((s, i) => {\n  const where = 'section ' + (i + 1);\n  if (!s || !String(s.title || '').trim()) flag(blocking, 'SECTION_INVALID', where, 'missing title');\n  if (!String((s && s.notes) || '').trim()) flag(blocking, 'SECTION_INVALID', where, 'no narration');\n  const notes = checkText(s && s.notes, where, i + 1, true);\n  const citedFigures = new Set(sentences(s && s.notes).filter(hasMarker).flatMap(figures));\n  const bullets = (Array.isArray(s && s.bullets) ? s.bullets : []).map((b) => checkText(b, where + ' bullet', i + 1, false, citedFigures));\n  if (!bullets.length) flag(blocking, 'SECTION_INVALID', where, 'no on-screen points');\n  const markers = new Set([...bullets.flatMap((b) => b.markers), ...notes.markers]);\n  return { title: String((s && s.title) || '').trim(), bullets: bullets.map((b) => b.text), notes: notes.text,\n    refs: [...markers].map((m) => order.indexOf(m) + 1).sort((a, b) => a - b) };\n});\nconst takeaways = (Array.isArray(script.takeaways) ? script.takeaways : []).map((t) => checkText(t, 'takeaways', sections.length + 1, false).text);\n\n// Pacing. The storyboard draws one visual per sentence only when it finds something to draw,\n// and refuses 14 s with nothing new on screen (live test 2: a 31-word sentence held a section\n// still; 25-word takeaways with markers left the recap empty for 22.9 s). A takeaway is the\n// lesson, not the evidence: short, no marker, no figure -- the sections carry the citations.\n(Array.isArray(script.takeaways) ? script.takeaways : []).forEach((t, i) => {\n  const why = [];\n  const n = spoken(t).split(/\\s+/).filter(Boolean).length;\n  if (n > 15) why.push(n + ' words (at most 15)');\n  if (hasMarker(t)) why.push('a citation marker');\n  if (figures(spoken(t)).length) why.push('a figure');\n  if (why.length) flag(blocking, 'TAKEAWAY_FORM', 'takeaway ' + (i + 1), String(t).trim() + ' -- has ' + why.join(', ') + '; make it one short plain sentence');\n});\n[['intro', script.intro_notes], ...rawSections.map((x, i) => ['section ' + (i + 1), x && x.notes])].forEach(([where, text]) => {\n  for (const st of sentences(text)) {\n    const n = spoken(st).split(/\\s+/).filter(Boolean).length;\n    if (n > 30) flag(blocking, 'SENTENCE_LENGTH', where, n + ' words in one sentence (at most 30); split it: ' + st.slice(0, 80));\n  }\n});\n// The recap is COMPUTED from the takeaways, as GymRamp's default: the storyboard shows a\n// takeaway only if it is spoken word for word, and a paraphrased recap fails its check.\nconst recap = 'To recap. ' + (Array.isArray(script.takeaways) ? script.takeaways : [])\n  .map((t) => String(t).trim().replace(/([^.!?])$/, '$1.')).join(' ');\nconst takeawaysNotes = checkText(recap, 'takeaways', sections.length + 1, true);\nconst seo = script.seo || {};\nif (!String(seo.title || '').trim()) flag(blocking, 'SEO_TITLE', 'seo', 'no YouTube title');\nelse if (String(seo.title).length > 70) flag(advisory, 'SEO_TITLE_LONG', 'seo', seo.title.length + ' characters; it will be shortened to 100 at most');\nfor (const t of [seo.title, seo.description]) checkText(t, 'seo', null, false);\n\n// ---------------------------------------------------- length and budget ----\nconst narration = [intro.text, ...sections.map((s) => s.notes), takeawaysNotes.text].map(spoken);\nconst words = narration.join(' ').split(/\\s+/).filter(Boolean).length;\nconst lo = Math.round(rt.word_target.min * 0.9), hi = Math.round(rt.word_target.max * 1.1);\nif (words < lo || words > hi) {\n  flag(blocking, 'LENGTH', 'script', words + ' narration words; allowed ' + lo + '-' + hi + ' (target ' + rt.word_target.min + '-' + rt.word_target.max + ')' +\n    (words > hi ? '; cut at least ' + (words - rt.word_target.max) + ' words' : ''));\n}\n// The title page holds while the intro is spoken, and the storyboard refuses any 14 s in which\n// nothing changes on screen -- a refusal that comes AFTER the voice is paid for. ~30 words is\n// ~12 s of narration.\nconst introWords = spoken(intro.text).split(/\\s+/).filter(Boolean).length;\nconst introMax = Number(rt.intro_max_words) || 30;\nif (introWords > introMax) {\n  flag(blocking, 'INTRO_LENGTH', 'intro', introWords + ' words; at most ' + introMax + ' (the title screen holds while it is spoken); cut at least ' + (introWords - introMax) + ' words');\n}\n// The worker adds one closing line on the sources page (~70 characters).\nconst narrationChars = narration.join(' ').length + 70;\n// The reviser is told a word count, not characters: models count words far better. Aim for 93%\n// of the cap at ~7 characters a word (measured on the first live scripts), so one pass lands.\nif (narrationChars > Number(rt.max_tts_chars)) {\n  const cut = Math.ceil((narrationChars - Number(rt.max_tts_chars) * 0.93) / 7);\n  flag(blocking, 'NARRATION_BUDGET', 'script', narrationChars + ' characters, over MAX_TTS_CHARS=' + rt.max_tts_chars + '; cut at least ' + cut + ' words');\n}\n\n// A video built on evidence must show it. Without this, a script that cites nothing passes.\nconst minSources = Math.min(Number(rt.min_relevant_sources) || 3, evidence.length);\nif (order.length < minSources) {\n  flag(blocking, 'TOO_FEW_SOURCES', 'script', order.length + ' different sources cited; at least ' + minSources +\n    ' required. End each sentence that uses the evidence with its marker, e.g. [E02].');\n}\n\nconst references = order.map((m, i) => {\n  const e = byMarker.get(m);\n  return { n: i + 1, marker: m, kind: e.kind, citation: e.citation, url: e.url, year: e.year, design: e.design, source_id: e.source_id };\n});\n\nreturn [{\n  json: {\n    passed: blocking.length === 0,\n    blocking,\n    advisory,\n    references,\n    claims,\n    words,\n    narration_chars: narrationChars,\n    script: { title: String(script.title || '').trim(), subtitle: String(script.subtitle || '').trim(), intro_notes: intro.text,\n      sections, takeaways, takeaways_notes: takeawaysNotes.text, seo },\n  },\n  pairedItem: { item: 0 },\n}];\n"
+      },
+      "id": "595752e7-46b1-5fba-8485-1203b9860de1"
+    },
+    {
+      "name": "Pacing Gate Passed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4320,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.passed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "f96ecf6a-9916-570c-86b7-c4a7b684110d"
+    },
+    {
+      "name": "Precheck Body · Pacing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4560,
+        320
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: maps a gated script onto the worker's VideoJobRequest contract for the free storyboard pre-check.\n// n8n Code node: \"Precheck Body\" and \"Precheck Body · Pacing\"   (YT · Build Script)\n//\n// The same package \"Build Video Job\" sends, so the pre-check judges exactly what would be\n// rendered; test-code.js asserts the two bodies agree field by field. Nothing is voiced or\n// rendered: POST /video/jobs/precheck only runs the storyboard on estimated timings.\n\nconst runtime = $('Start').first(0).json.config.runtime;\nconst g = $input.first().json;\nconst s = g.script;\n\nreturn [{\n  json: {\n    body: {\n      brand: runtime.brand,\n      slug: 'precheck',\n      version: 1,\n      attempt: 1,\n      title: s.title,\n      subtitle: s.subtitle || '',\n      intro_notes: s.intro_notes || '',\n      sections: s.sections.map((x) => ({ title: x.title, bullets: x.bullets, notes: x.notes, refs: (x.refs || []).map(Number) })),\n      takeaways: s.takeaways || [],\n      takeaways_notes: s.takeaways_notes || '',\n      references: (g.references || []).map((r) => ({ n: Number(r.n), citation: r.citation, url: r.url, year: r.year, design: r.design })),\n      references_notes: 'Every source behind this video is listed here and in the description.',\n      tts_provider: runtime.tts_provider,\n      transcribe: runtime.transcribe !== false,\n    },\n  },\n  pairedItem: { item: 0 },\n}];\n"
+      },
+      "id": "8830736c-9161-5062-8488-1b226f046a08"
+    },
+    {
+      "name": "Storyboard Precheck · Pacing",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        4800,
+        320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Start').first().json.config.runtime.worker_url }}/video/jobs/precheck",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "eb0e4e48-35a3-5219-88aa-39aca70ec538"
+    },
+    {
+      "name": "Return Script",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5040,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: folds the storyboard pre-check and the one pacing rewrite into the script result, from whichever branch ran.\n// n8n Code node: \"Return Script\"   (YT · Build Script, its last node on every path)\n//\n// The worker's storyboard refuses 14 s with nothing new on screen, and on the first live\n// render it did so after the voice was paid for. Build Script therefore asks the worker for\n// the same check on estimated timings (free) once the script has passed. Problems get ONE\n// rewrite, gated and pre-checked again; if pacing still fails the script is blocked here, so\n// \"Needs changes\" goes out before any voice credit is spent. A pre-check that could not be\n// reached does not block: the worker runs it again before voicing.\n//\n// first(0) throughout: several of these nodes reach this one only by their error output.\n\nconst f = $('Finalize Script').first(0).json;\nconst pre = $('Storyboard Precheck');\nif (!f.passed || !pre.isExecuted) return [{ json: f, pairedItem: { item: 0 } }];\n\nconst result = (n) => {\n  const it = n.isExecuted ? n.first(0) : null;\n  const j = it && it.json;\n  return j && typeof j.ok === 'boolean' ? j : null;\n};\nconst p1 = result(pre);\nif (!p1) {\n  return [{ json: { ...f, pacing: 'unchecked', advisory: f.advisory.concat([{ code: 'PRECHECK_UNAVAILABLE', where: 'storyboard',\n    detail: 'The storyboard pre-check could not be reached; the worker checks again before voicing.' }]) }, pairedItem: { item: 0 } }];\n}\nif (p1.ok) return [{ json: { ...f, pacing: 'ok' }, pairedItem: { item: 0 } }];\n\nconst gateNode = $('Claim Gate · Pacing');\nconst g = gateNode.isExecuted ? gateNode.first(0).json : null;\nconst p2 = result($('Storyboard Precheck · Pacing'));\nif (g && g.passed && p2 && p2.ok) {\n  // The rewrite is the result. Judge notes quote the earlier wording, but they still point the\n  // reviewer at the claims worth a second look.\n  const judged = f.advisory.filter((a) => /^EDITOR/.test(a.code));\n  return [{ json: { ...f, ...g, passed: true, pacing: 'rewritten', advisory: (g.advisory || []).concat(judged) }, pairedItem: { item: 0 } }];\n}\nconst problems = (p2 && !p2.ok ? p2.problems : p1.problems) || [];\nconst blocking = problems.map((p) => ({ code: 'STORYBOARD_PACING', where: 'storyboard', detail: p }))\n  .concat(g && !g.passed ? g.blocking || [] : []);\nreturn [{ json: { ...f, passed: false, pacing: 'failed', blocking }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "533dcae8-bae6-5d49-86c3-d809dcddf105"
+    },
+    {
+      "name": "Return Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        600
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: one place that turns any upstream error item into the sub-workflow's failure contract.\nconst e = $input.first().json.error || {};\nreturn [{ json: { ok: false, stage: 'script', error: String(e.message || e.description || e || 'unknown error').slice(0, 1500) }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "7e437f44-a1fd-5415-83a6-ad0c8a8e6424"
+    }
+  ],
+  "connections": {
+    "Write Script · Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Script",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Script · Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write Script",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Script · Fixer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Script · Schema",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revise Script · Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Revise Script",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revise Script · Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Revise Script",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revise Script · Fixer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Revise Script · Schema",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Judge Script · Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Judge Script",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Judge Script · Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Judge Script",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Judge Script · Fixer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Judge Script · Schema",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revise · Editor · Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Revise · Editor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revise · Editor · Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Revise · Editor",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revise · Editor · Fixer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Revise · Editor · Schema",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Judge · Recheck · Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Judge · Recheck",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Judge · Recheck · Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Judge · Recheck",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Judge · Recheck · Fixer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Judge · Recheck · Schema",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revise · Pacing · Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Revise · Pacing",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revise · Pacing · Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Revise · Pacing",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revise · Pacing · Fixer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Revise · Pacing · Schema",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Write Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Script": {
+      "main": [
+        [
+          {
+            "node": "Claim Gate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Gate": {
+      "main": [
+        [
+          {
+            "node": "Gate Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gate Passed?": {
+      "main": [
+        [
+          {
+            "node": "Judge Script",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Revise Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revise Script": {
+      "main": [
+        [
+          {
+            "node": "Claim Gate · Retry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Gate · Retry": {
+      "main": [
+        [
+          {
+            "node": "Retry Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry Passed?": {
+      "main": [
+        [
+          {
+            "node": "Judge Script",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalize Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Judge Script": {
+      "main": [
+        [
+          {
+            "node": "Editor Fix Needed?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalize Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Editor Fix Needed?": {
+      "main": [
+        [
+          {
+            "node": "Revise · Editor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalize Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revise · Editor": {
+      "main": [
+        [
+          {
+            "node": "Claim Gate · Editor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalize Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Gate · Editor": {
+      "main": [
+        [
+          {
+            "node": "Editor Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Editor Passed?": {
+      "main": [
+        [
+          {
+            "node": "Judge · Recheck",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalize Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Judge · Recheck": {
+      "main": [
+        [
+          {
+            "node": "Finalize Script",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalize Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalize Script": {
+      "main": [
+        [
+          {
+            "node": "Pacing Check?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pacing Check?": {
+      "main": [
+        [
+          {
+            "node": "Precheck Body",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Precheck Body": {
+      "main": [
+        [
+          {
+            "node": "Storyboard Precheck",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Storyboard Precheck": {
+      "main": [
+        [
+          {
+            "node": "Pacing OK?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pacing OK?": {
+      "main": [
+        [
+          {
+            "node": "Return Script",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Revise · Pacing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revise · Pacing": {
+      "main": [
+        [
+          {
+            "node": "Claim Gate · Pacing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim Gate · Pacing": {
+      "main": [
+        [
+          {
+            "node": "Pacing Gate Passed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pacing Gate Passed?": {
+      "main": [
+        [
+          {
+            "node": "Precheck Body · Pacing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Precheck Body · Pacing": {
+      "main": [
+        [
+          {
+            "node": "Storyboard Precheck · Pacing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Storyboard Precheck · Pacing": {
+      "main": [
+        [
+          {
+            "node": "Return Script",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Script",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "description": "Sub-workflow. Writer (sections + SEO) → Claim Gate (zero LLM calls) → one automatic revision if blocked → judge from another vendor; its \"fix\" findings get one editor rewrite, gated and judged again (the judge never blocks) → free storyboard pre-check on the worker, one pacing rewrite if it fails. IN: config, topic, evidence (relevant only), analysis. OUT: gate result { ok, passed, blocking[], advisory[], references[], claims[], script, words, narration_chars, revised }."
+  }
+}

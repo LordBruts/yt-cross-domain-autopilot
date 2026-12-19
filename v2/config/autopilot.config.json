@@ -1,0 +1,39 @@
+{
+  "_comment": "Runtime switches for YT Autopilot v2, written into the Config node at build time. Nothing here is a secret: credentials are attached by id at deploy time from config/deploy.config.json.",
+  "runtime": {
+    "worker_url": "http://host.docker.internal:8101",
+    "brand": "radiography",
+    "tts_provider": "elevenlabs",
+    "transcribe": true,
+    "min_relevant_sources": 3,
+    "repeat_weeks": 12,
+    "review_wait_days": 6,
+    "poll_seconds": 20,
+    "max_polls": 120,
+    "max_attempts": 3,
+    "word_target": { "min": 340, "max": 380 },
+    "intro_max_words": 30,
+    "sections": { "min": 5, "max": 7 },
+    "max_tts_chars": 3000,
+    "privacy_status": "private",
+    "tts_attribution_text": "Voiceover generated with ElevenLabs — https://elevenlabs.io",
+    "notify_email": "you@example.com",
+    "audience": "radiographers, imaging technologists, healthcare professionals curious about AI, and AI practitioners curious about medical imaging",
+    "europe_pmc_page_size": 25,
+    "max_studies": 8
+  },
+  "models": {
+    "topic": "openai/gpt-5.6-luna",
+    "planner": "openai/gpt-5.6-luna",
+    "analyst": "openai/gpt-5.6-luna",
+    "writer": "anthropic/claude-sonnet-4.5",
+    "judge": "openai/gpt-5.6-luna",
+    "fixer": "openai/gpt-5.4-mini"
+  },
+  "existing_credentials": {
+    "openRouterApi": { "id": "zrETA1O6eoO0xBUF", "name": "Lord Bruts OpenRouter" },
+    "gmailOAuth2": { "id": "H7MFx0EeirSXxK8m", "name": "Bruts Almighty" },
+    "contentEnginePostgres": { "id": "PfrCcEwa9adFJLw5", "name": "Content Engine Postgres" },
+    "youTubeOAuth2Api": { "id": "ChkQIwD12Yz53fBQ", "name": "YouTube Upload (Autopilot)" }
+  }
+}

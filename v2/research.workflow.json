@@ -1,0 +1,316 @@
+{
+  "name": "YT · Research Topic",
+  "nodes": [
+    {
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "7b2af075-aa17-5f60-8dc6-eba35e2f5b50"
+    },
+    {
+      "name": "Plan Searches",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Topic: {{ $('Start').first().json.topic.title_hint.replace(/[{}]/g, '') }}\nAngle: {{ $('Start').first().json.topic.angle.replace(/[{}]/g, '') }}\nSuggested terms: {{ $('Start').first().json.topic.search_terms.join(', ').replace(/[{}]/g, '') }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=You plan a literature search in Europe PMC for one educational video about AI and radiography.\n\nWrite 2 to 4 search queries. Each query is plain keywords joined with AND or OR, with quotes around multi-word phrases. Aim at studies that test or review the topic in clinical imaging: systematic reviews, trials and evaluation studies first.\n\nyear_floor: the earliest publication year worth searching. Use 2016 unless the topic is older than that.\n\nDo not add publication-year or source filters; they are added for you."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "id": "aff22412-6eee-5f40-80be-dc316d4f0d53"
+    },
+    {
+      "name": "Plan Searches · Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        160,
+        220
+      ],
+      "parameters": {
+        "model": "openai/gpt-5.6-luna",
+        "options": {
+          "temperature": 0.2,
+          "timeout": 240000,
+          "maxRetries": 2
+        }
+      },
+      "id": "cd24c585-24f8-5a7d-8edc-eaf6a4e245d7"
+    },
+    {
+      "name": "Plan Searches · Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        360,
+        220
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "autoFix": true,
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"queries\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"query\": {\n            \"type\": \"string\"\n          }\n        },\n        \"required\": [\n          \"query\"\n        ],\n        \"additionalProperties\": false\n      },\n      \"minItems\": 1,\n      \"maxItems\": 4\n    },\n    \"year_floor\": {\n      \"type\": \"integer\"\n    }\n  },\n  \"required\": [\n    \"queries\",\n    \"year_floor\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "id": "cb73fef1-dd2f-558b-8406-838be0f2dc86"
+    },
+    {
+      "name": "Plan Searches · Fixer",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        360,
+        420
+      ],
+      "parameters": {
+        "model": "openai/gpt-5.4-mini",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "91feefe3-3a48-5dd7-879e-381cf70e5f6f"
+    },
+    {
+      "name": "Build Search Requests",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: fans the planner's queries into one Europe PMC request each, with a clamped year filter and dedupe; several items out of one.\n// n8n Code node: \"Build Search Requests\"   (YT · Research Topic)\n//\n// Adapted from GymRamp's node of the same name, Europe PMC only (trial registrations are\n// rarely the story here). resultType=core returns abstract, DOI, PMID, PMCID, publication\n// types and the open-access flag in ONE call. The search always runs; the model only\n// words it, so it never decides whether evidence exists.\n\nconst runtime = $('Start').first().json.config.runtime;\nconst planned = $input.first().json || {};\nconst plan = planned.output && typeof planned.output === 'object' ? planned.output : planned;\n\nconst thisYear = new Date().getFullYear();\nlet floor = Number(plan.year_floor);\nif (!(floor >= thisYear - 15 && floor <= thisYear)) floor = thisYear - 10;\n\nconst seen = new Set();\nconst out = [];\nfor (const q of Array.isArray(plan.queries) ? plan.queries : []) {\n  const text = String((q && q.query) || q || '').replace(/\\s+/g, ' ').trim();\n  const key = text.toLowerCase();\n  if (!text || seen.has(key)) continue;\n  seen.add(key);\n  const query = '(' + text + ') AND PUB_YEAR:[' + floor + ' TO ' + thisYear + '] AND (SRC:MED OR SRC:PMC)';\n  out.push({\n    json: {\n      query: text,\n      url: 'https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=' + encodeURIComponent(query) +\n        '&resultType=core&format=json&sort=CITED%20desc&pageSize=' + Number(runtime.europe_pmc_page_size || 25),\n    },\n    pairedItem: { item: 0 },\n  });\n  if (out.length === 4) break;\n}\nif (!out.length) throw new Error('the search planner returned no usable queries');\nreturn out;\n"
+      },
+      "onError": "continueErrorOutput",
+      "id": "224b0cea-ce5e-5a13-8b02-02da2407cab3"
+    },
+    {
+      "name": "Europe PMC · Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "id": "9b074a02-7520-52fc-8551-fbea970e306f"
+    },
+    {
+      "name": "Build Evidence Pack",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: merges every search response with the archive items, dedupes, ranks and numbers them into one evidence pack — all-items work no single native node does.\n// n8n Code node: \"Build Evidence Pack\"   (YT · Research Topic)\n//\n// Studies get E01.. by rank (evidence design, then citations, then year); archive news\n// gets N01.. in archive order. Every marker carries a computed citation and URL, so the\n// writer can only cite what is here. Abstracts arrive as HTML (<h4>, <xref>); tags and\n// xref content are stripped, or a source paper's own reference numbers leak into the\n// script as bare \"[12]\" (repo CLAUDE.md, Europe PMC note). A failed search arrives as an\n// item without resultList and is skipped: one failed query must not sink the pack.\n\nconst start = $('Start').first().json;\nconst maxStudies = Number(start.config.runtime.max_studies || 8);\nconst archive = (start.topic && start.topic.archive_items) || [];\n\nconst clean = (s) => String(s || '')\n  .replace(/<xref[^>]*>[\\s\\S]*?<\\/xref>/gi, '')\n  .replace(/<[^>]+>/g, ' ')\n  .replace(/&[a-z]+;/gi, ' ')\n  .replace(/\\s+/g, ' ')\n  .trim();\n\n// \"Van Calster B\" -> \"Van Calster, B.\"; \"Collins GS\" -> \"Collins, G. S.\"; a group name stays as is.\nconst apaName = (a) => {\n  const m = a.trim().match(/^(.+?)\\s+([A-Z]{1,4})$/);\n  return m ? m[1] + ', ' + m[2].split('').join('. ') + '.' : a.trim();\n};\n\nconst DESIGN = [\n  [/meta-analysis|systematic review/i, 'systematic_review', 5],\n  [/randomized controlled trial|randomised controlled trial/i, 'rct', 4],\n  [/clinical trial|controlled trial/i, 'controlled_trial', 3],\n  [/review/i, 'review', 2],\n];\nconst designOf = (r) => {\n  const types = [].concat((r.pubTypeList && r.pubTypeList.pubType) || []).join(' | ');\n  for (const [re, name, weight] of DESIGN) if (re.test(types)) return { design: name, weight };\n  return { design: 'observational', weight: 1 };\n};\n\nconst seen = new Set();\nconst studies = [];\nfor (const it of $input.all()) {\n  const results = (it.json.resultList && it.json.resultList.result) || [];\n  for (const r of results) {\n    const doi = r.doi ? String(r.doi).toLowerCase() : null;\n    const pmid = r.pmid ? String(r.pmid) : null;\n    const abstract = clean(r.abstractText);\n    if (!abstract || !r.title) continue;\n    if ((doi && seen.has('doi:' + doi)) || (pmid && seen.has('pmid:' + pmid))) continue;\n    if (doi) seen.add('doi:' + doi);\n    if (pmid) seen.add('pmid:' + pmid);\n    const { design, weight } = designOf(r);\n    const year = Number(r.pubYear) || null;\n    // APA style (\"Lawrence, J., & Sorra, K. (2024). Title. Journal.\"): the storyboard's\n    // study cards parse exactly this shape (boards.py short_citation) and reject the rest.\n    const names = String(r.authorString || '').replace(/\\.$/, '').split(/,\\s*/).filter(Boolean).map(apaName);\n    const who = !names.length ? 'Anonymous' : names.length === 1 ? names[0] : names.length === 2 ? names[0] + ', & ' + names[1] : names.slice(0, 3).join(', ') + ', et al.';\n    // A full stop inside the journal (\"BMJ (Clinical research ed.)\") breaks that parse.\n    const journal = String((r.journalInfo && r.journalInfo.journal && r.journalInfo.journal.title) || 'Europe PMC').replace(/\\./g, '').trim();\n    studies.push({\n      kind: 'study',\n      source_key: doi ? 'doi:' + doi : pmid ? 'pmid:' + pmid : 'epmc:' + r.source + '/' + r.id,\n      doi: r.doi || null, pmid, pmcid: r.pmcid || null,\n      url: r.doi ? 'https://doi.org/' + r.doi : 'https://europepmc.org/article/' + r.source + '/' + r.id,\n      citation: clean(who + ' (' + (year || 'n.d.') + '). ' + String(r.title).replace(/\\.\\s*$/, '') + '. ' + journal) + '.',\n      year, design, open_access: r.isOpenAccess === 'Y',\n      summary: abstract.slice(0, 1200),\n      _rank: [weight, Number(r.citedByCount) || 0, year || 0],\n    });\n  }\n}\nstudies.sort((a, b) => b._rank[0] - a._rank[0] || b._rank[1] - a._rank[1] || b._rank[2] - a._rank[2]);\n\nconst pad = (n) => String(n).padStart(2, '0');\nconst evidence = [\n  ...studies.slice(0, maxStudies).map((s, i) => { const { _rank, ...rest } = s; return { marker: 'E' + pad(i + 1), ...rest }; }),\n  ...archive.map((a, i) => ({\n    marker: 'N' + pad(i + 1), kind: 'news', source_key: 'url:' + a.url, doi: null, pmid: null, pmcid: null,\n    url: a.url, citation: clean(a.source + ' (' + a.published + '). ' + String(a.title).replace(/\\.\\s*$/, '') + '. ' + String(a.source).replace(/\\./g, '')) + '.',\n    year: Number(String(a.published || '').slice(0, 4)) || null, design: 'news', open_access: true,\n    summary: clean(a.key_findings).slice(0, 1200),\n  })),\n];\n\nreturn [{\n  json: {\n    evidence,\n    counts: { studies: evidence.filter((e) => e.kind === 'study').length, news: evidence.filter((e) => e.kind === 'news').length },\n    rows: evidence.map(({ marker, open_access, ...row }) => row),\n  },\n  pairedItem: { item: 0 },\n}];\n"
+      },
+      "id": "13510402-d3c8-5261-8a69-8dcc716d9885"
+    },
+    {
+      "name": "Upsert Sources",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH input AS (SELECT * FROM json_to_recordset($1::json) AS x(source_key text, kind text, doi text, pmid text, pmcid text,\n                 url text, citation text, year int, design text, summary text)),\nins AS (INSERT INTO sources (source_key, kind, doi, pmid, pmcid, url, citation, year, design, payload)\n        SELECT source_key, kind, doi, pmid, pmcid, url, citation, year, design, jsonb_build_object('summary', summary) FROM input\n        ON CONFLICT DO NOTHING RETURNING id, source_key),\nids AS (SELECT DISTINCT ON (source_key) source_key, id FROM (\n          SELECT source_key, id FROM ins\n          UNION ALL\n          SELECT i.source_key, s.id FROM input i JOIN sources s\n          ON s.source_key = i.source_key OR (i.doi IS NOT NULL AND lower(s.doi) = lower(i.doi)) OR (i.pmid IS NOT NULL AND s.pmid = i.pmid)\n        ) m ORDER BY source_key, id)\nSELECT (SELECT count(*) FROM ins) AS new_count, COALESCE((SELECT json_object_agg(source_key, id) FROM ids), '{}'::json) AS ids;",
+        "options": {
+          "queryReplacement": "={{ [(JSON.stringify($json.rows)) ?? null] }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "d40b22a0-279d-5a16-8b4d-0be227d930fb"
+    },
+    {
+      "name": "Return Evidence",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: joins the database ids returned by the upsert back onto the evidence pack the Postgres node replaced.\n// n8n Code node: \"Return Evidence\"   (YT · Research Topic)\n//\n// The Postgres node REPLACES the item with its result (repo CLAUDE.md), so the pack is\n// read from the named node, not $input; $input holds only { new_count, ids }.\n\nconst pack = $('Build Evidence Pack').first().json;\nconst r = $input.first().json || {};\nconst ids = r.ids && typeof r.ids === 'object' ? r.ids : {};\nconst evidence = pack.evidence.map((e) => ({ ...e, source_id: ids[e.source_key] != null ? Number(ids[e.source_key]) : null }));\nreturn [{ json: { ok: true, evidence, counts: pack.counts, new_count: Number(r.new_count || 0) }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "072e0074-8d08-50fc-8933-100954b49855"
+    },
+    {
+      "name": "Return Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: one place that turns any upstream error item into the sub-workflow's failure contract.\nconst e = $input.first().json.error || {};\nreturn [{ json: { ok: false, stage: 'research', error: String(e.message || e.description || e || 'unknown error').slice(0, 1500) }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "23221d86-16bf-5858-8263-bc275478dd33"
+    }
+  ],
+  "connections": {
+    "Plan Searches · Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Plan Searches",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Searches · Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Plan Searches",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Searches · Fixer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Plan Searches · Schema",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Plan Searches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Searches": {
+      "main": [
+        [
+          {
+            "node": "Build Search Requests",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Search Requests": {
+      "main": [
+        [
+          {
+            "node": "Europe PMC · Search",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Europe PMC · Search": {
+      "main": [
+        [
+          {
+            "node": "Build Evidence Pack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Evidence Pack": {
+      "main": [
+        [
+          {
+            "node": "Upsert Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Sources": {
+      "main": [
+        [
+          {
+            "node": "Return Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "description": "Sub-workflow. Plans 2-4 Europe PMC queries, searches (resultType=core), ranks and numbers studies E01.. and the topic's archive items N01.., upserts every source (dedupe by DOI/PMID). IN: config, topic. OUT: { ok, evidence[], counts, new_count }."
+  }
+}

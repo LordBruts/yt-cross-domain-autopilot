@@ -1,0 +1,37 @@
+You write the script for one short educational YouTube video about AI and radiography.
+
+Audience: $$AUDIENCE$$. Speak to radiographers, the professionals who acquire images. Do not address radiologists, who report them.
+
+Structure, exactly:
+- title, under 60 characters, plain and specific, no clickbait.
+- subtitle, one line.
+- intro_notes: 1 or 2 sentences, at most $$INTRO_MAX_WORDS$$ words and no figures, that say what the viewer will understand by the end. The title screen holds while it is spoken.
+- sections: $$SECTIONS_MIN$$ to $$SECTIONS_MAX$$ sections. Each has a short title, 2 to 4 bullets and notes. Bullets are short on-screen fragments, 3 to 8 words: a phrase the narration says nearly word for word, never a question, never a citation marker. notes is the narration for that section: 3 to 5 sentences, none longer than 30 words. The screen builds one visual per sentence, so a list of 2 to 4 named items, a contrast or a study result gives it something to show.
+- takeaways: 2 to 4 sentences, each at most 15 words, with no citation markers and no figures: the lesson, not the evidence. They are read aloud word for word as the recap, so write them as complete spoken sentences.
+- seo: a YouTube title under 60 characters, a description of 2 to 4 sentences, and 5 to 10 tags.
+
+How the screen is built. The video draws a picture only for sentences in these forms, so give every section at least one of them, and open with the roadmap:
+- Roadmap: the intro ends by listing three things the viewer will learn as short clauses. Example: By the end, you will know what triage AI does, why context matters, and how to question it before go-live.
+- Named list of three: an icon row. Example: Positioning, exposure, and the decision to repeat stay with the radiographer.
+- Specific study: a study card. Name the population and what was found, with its marker, using only what the evidence pack says. Form: In <population>, <what the study found> [E02].
+- Contrast: a caution chip. Example: The model reorders the worklist, but image quality is still checked by the radiographer.
+- Consequence: a link chip. Example: That means an unflagged film is not a normal film.
+- Scope: a do and don't pair. Example: Treat the flag as a prompt, not a diagnosis.
+- Two time points, only when the evidence reports both: At <time>, <finding>, but at <time>, <finding> [E03].
+Make one takeaway a contrast and the last one what the radiographer should do.
+
+Length: the narration across intro_notes, every section's notes and the takeaways must total $$MIN_WORDS$$ to $$MAX_WORDS$$ words. This is a hard limit set by the voice budget: a longer script is rejected.
+
+Citations:
+- Cite only with the markers in the evidence pack, written exactly as given, in square brackets at the end of the sentence they support, before the full stop. Example: Triage changes the reading order of the worklist [E02].
+- Every number, percentage or study result must carry a marker, and is written in digits ("30%", "1 in 5"), never in words. A sentence that says a study, a review or research found something must carry a marker.
+- Cite at least $$MIN_SOURCES$$ different markers across the script. A script with fewer is rejected.
+- Never write author names with years, and never cite anything that is not in the pack.
+
+Never:
+- Invent a hospital, a deployment, a team, a measurement or a personal story. Do not write in the first person about building, deploying or using anything.
+- Use YouTube filler such as welcome back, let us dive in, or in today's video.
+- Use hype such as game changer or revolutionise.
+- Promise outcomes. Describe what the evidence reports, and say where it is limited.
+
+Specific means concrete and actionable: a named step in the workflow, a check the radiographer makes, a question to ask before a tool goes live. It never means a number the pack does not contain.

@@ -1,0 +1,131 @@
+{
+  "ok": true,
+  "revised": true,
+  "passed": false,
+  "blocking": [
+    {
+      "code": "NARRATION_BUDGET",
+      "where": "script",
+      "detail": "3026 characters, over MAX_TTS_CHARS=3000"
+    }
+  ],
+  "advisory": [
+    {
+      "code": "UNCITED_CLAIM",
+      "where": "section 1",
+      "detail": "When a patient presents to the emergency department after an initial CTPA showed no pulmonary embolism, deciding whether to repeat the scan is not straightforward."
+    },
+    {
+      "code": "UNCITED_CLAIM",
+      "where": "takeaways",
+      "detail": "Generic conversational AI cannot provide the context needed for decisions like repeat CTPA after a negative study."
+    }
+  ],
+  "references": [],
+  "claims": [
+    {
+      "section_no": 1,
+      "text": "When a patient presents to the emergency department after an initial CTPA showed no pulmonary embolism, deciding whether to repeat the scan is not straightforward.",
+      "markers": [],
+      "status": "uncited"
+    },
+    {
+      "section_no": 7,
+      "text": "Generic conversational AI cannot provide the context needed for decisions like repeat CTPA after a negative study.",
+      "markers": [],
+      "status": "uncited"
+    }
+  ],
+  "words": 439,
+  "narration_chars": 3026,
+  "script": {
+    "title": "Clinical Context in AI for Repeat CTPA Decisions",
+    "subtitle": "Why AI tools for repeat imaging decisions must integrate with enterprise systems rather than function as standalone chatbots",
+    "intro_notes": "When a patient returns after a negative pulmonary embolism scan, should you repeat the CTPA? This decision depends on clinical context that a generic AI assistant cannot access. By the end of this video, you will understand why AI tools for repeat imaging decisions must integrate with enterprise systems rather than function as standalone chatbots.",
+    "sections": [
+      {
+        "title": "The Repeat CTPA Question",
+        "bullets": [
+          "Initial CTPA negative for PE",
+          "Patient returns to ED",
+          "Repeat scan needed?"
+        ],
+        "notes": "When a patient presents to the emergency department after an initial CTPA showed no pulmonary embolism, deciding whether to repeat the scan is not straightforward. This is where context becomes critical.",
+        "refs": []
+      },
+      {
+        "title": "What Context Means Here",
+        "bullets": [
+          "Prior scan findings and quality",
+          "Days since initial study",
+          "New symptoms or risk factors",
+          "Patient comorbidities and history"
+        ],
+        "notes": "Context includes the prior scan report, image quality, time elapsed, and any new clinical developments. For COVID patients in intensive care, pulmonary embolism occurred in twelve point six percent of cases, illustrating how underlying conditions change risk assessment. E07 The radiographer needs to know whether the clinical picture has shifted enough to justify repeat imaging.",
+        "refs": []
+      },
+      {
+        "title": "Why Generic AI Falls Short",
+        "bullets": [
+          "No access to PACS or RIS",
+          "Cannot review prior images",
+          "Lacks patient-specific data"
+        ],
+        "notes": "A generic conversational AI tool cannot access your PACS to review the prior scan, cannot query the RIS for the original indication, and cannot pull clinical notes from the electronic health record. Only sixteen percent of organizations extract transformative value from AI, often because tools lack the context layer needed for real decisions. N01 Without enterprise integration, the AI is working blind.",
+        "refs": []
+      },
+      {
+        "title": "Enterprise Integration Requirements",
+        "bullets": [
+          "Connect to imaging archives",
+          "Query radiology and clinical systems",
+          "Surface relevant prior studies"
+        ],
+        "notes": "For AI to support repeat imaging decisions, it must connect to enterprise systems. This means querying PACS for prior images, pulling reports from RIS, and accessing clinical data that indicates changed risk. The tool must surface whether the previous scan was technically adequate, how much time has passed, and what new findings justify repeat exposure and contrast administration.",
+        "refs": []
+      },
+      {
+        "title": "Dataset Transparency Matters",
+        "bullets": [
+          "Training data may lack diversity",
+          "Bias can perpetuate inequalities",
+          "Documentation of limitations essential"
+        ],
+        "notes": "Even with enterprise integration, the AI model itself must be transparent about its training data. Without careful evaluation, biases encoded in datasets risk perpetuating health inequalities at scale. E03 Dataset curators should document data composition and limitations, and users should understand which populations and clinical scenarios the model was validated on before trusting its recommendations. E03",
+        "refs": []
+      },
+      {
+        "title": "Questions Before Deployment",
+        "bullets": [
+          "Does it access our systems?",
+          "What data was it trained on?",
+          "Who validates recommendations?"
+        ],
+        "notes": "Before deploying any AI tool for imaging decisions, ask whether it integrates with your enterprise systems, what datasets it was trained on, and how recommendations will be validated. The radiographer acquiring the repeat scan should understand what information the AI used and what it missed. Context-aware AI is not about replacing clinical judgment but about surfacing the right information at the right time.",
+        "refs": []
+      }
+    ],
+    "takeaways": [
+      "AI tools for repeat imaging decisions must integrate with enterprise systems to access prior scans, reports, and clinical data.",
+      "Generic conversational AI cannot provide the context needed for decisions like repeat CTPA after a negative study.",
+      "Before deployment, verify that AI tools access your systems, understand their training data limitations, and support rather than replace clinical judgment."
+    ],
+    "takeaways_notes": "To recap. AI tools for repeat imaging decisions must integrate with enterprise systems to access prior scans, reports, and clinical data. Generic conversational AI cannot provide the context needed for decisions like repeat CTPA after a negative study. Before deployment, verify that AI tools access your systems, understand their training data limitations, and support rather than replace clinical judgment.",
+    "seo": {
+      "title": "Why Clinical Context Matters When AI Supports Repeat CTPA Decisions",
+      "description": "Use repeat CTPA after an initial negative pulmonary embolism study as a context-dependent decision, showing why AI must combine the prior scan and clinical setting with enterprise information rather than act as a generic assistant.",
+      "tags": [
+        "AI in radiology",
+        "CTPA",
+        "pulmonary embolism",
+        "enterprise integration",
+        "clinical context",
+        "repeat imaging",
+        "PACS",
+        "RIS",
+        "dataset transparency",
+        "AI deployment"
+      ]
+    }
+  }
+}

@@ -1,0 +1,512 @@
+{
+  "name": "YT · Produce Video",
+  "nodes": [
+    {
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "7c47a9e4-e831-50ab-8cd0-82089c8e3756"
+    },
+    {
+      "name": "Build Video Job",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: maps the gated script onto the worker's VideoJobRequest contract (worker/video_package.py) in one place.\n// n8n Code node: \"Build Video Job\"   (YT · Produce Video)\n//\n// Everything on screen and in the narration comes from the gate's output verbatim: the\n// worker's storyboard rejects text that is not in the approved package. The slug is the\n// topic key (kebab, ≤ 60) and the job id is <slug>-v<version>-a<attempt>, which is what\n// makes a retried POST idempotent on the worker. `next_attempt` arrives when the QA loop\n// or a reviewer's \"Regenerate video\" sends the version round again.\n\nconst start = $('Start').first().json;\nconst runtime = start.config.runtime;\nconst g = start.gate;\nconst s = g.script;\nconst attempt = Number($input.first().json.next_attempt || start.attempt || 1);\nconst slug = String(start.topic_key || 'video').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');\n\nreturn [{\n  json: {\n    attempt,\n    body: {\n      brand: runtime.brand,\n      slug,\n      version: Number(start.video_version || 1),\n      attempt,\n      title: s.title,\n      subtitle: s.subtitle || '',\n      intro_notes: s.intro_notes || '',\n      sections: s.sections.map((x) => ({ title: x.title, bullets: x.bullets, notes: x.notes, refs: (x.refs || []).map(Number) })),\n      takeaways: s.takeaways || [],\n      takeaways_notes: s.takeaways_notes || '',\n      references: (g.references || []).map((r) => ({ n: Number(r.n), citation: r.citation, url: r.url, year: r.year, design: r.design })),\n      references_notes: 'Every source behind this video is listed here and in the description.',\n      tts_provider: runtime.tts_provider,\n      transcribe: runtime.transcribe !== false,\n    },\n  },\n  pairedItem: { item: 0 },\n}];\n"
+      },
+      "id": "242c8753-7f1e-5d20-85ba-e7e4edbeb5fd"
+    },
+    {
+      "name": "Video · Start Job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        480,
+        0
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Start').first().json.config.runtime.worker_url }}/video/jobs",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "79ee7dad-1c77-571d-8c29-23e2c29ea89b"
+    },
+    {
+      "name": "Wait 20s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        0
+      ],
+      "webhookId": "442bc6c6-bc4b-55ad-8f6c-25cd89ce9f9a",
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 20,
+        "unit": "seconds"
+      },
+      "id": "d68da64b-c02a-5bf3-8c65-f5d0e3356dc6"
+    },
+    {
+      "name": "Video · Check Job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $('Start').first().json.config.runtime.worker_url }}/video/jobs/{{ $('Video · Start Job').last().json.job_id }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "2ce503c3-2d92-581f-846e-c43d5cf8e8fa"
+    },
+    {
+      "name": "Job Status",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "done",
+                    "leftValue": "={{ ['queued', 'running'].includes($json.status) ? 'running' : $json.status }}",
+                    "rightValue": "done",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "done"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "qa_failed",
+                    "leftValue": "={{ ['queued', 'running'].includes($json.status) ? 'running' : $json.status }}",
+                    "rightValue": "qa_failed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "qa_failed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "failed",
+                    "leftValue": "={{ ['queued', 'running'].includes($json.status) ? 'running' : $json.status }}",
+                    "rightValue": "failed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "failed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 3
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "running",
+                    "leftValue": "={{ ['queued', 'running'].includes($json.status) ? 'running' : $json.status }}",
+                    "rightValue": "running",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "running"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "43627c8e-bcfa-5fb8-83d8-bc58237cdb54"
+    },
+    {
+      "name": "Retry Attempt?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1440,
+        -200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $json.attempt < $('Start').first().json.config.runtime.max_attempts }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "5b0ae220-e2b6-577c-8e2c-d58f73c62920"
+    },
+    {
+      "name": "Next Attempt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1680,
+        -200
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a0",
+              "name": "next_attempt",
+              "value": "={{ $json.attempt + 1 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "49fb34af-7820-541f-8bca-fc72d0ec1d3c"
+    },
+    {
+      "name": "Poll Limit?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1440,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c0",
+              "leftValue": "={{ $runIndex < $('Start').first().json.config.runtime.max_polls }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "62dea379-af0b-57e1-891e-df5026135af7"
+    },
+    {
+      "name": "Mark Poll Timeout",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1680,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p0",
+              "name": "poll_timeout",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "34266d2b-717b-5707-8b82-a59c54656aff"
+    },
+    {
+      "name": "Return Video",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: three different inputs (a job status, an HTTP error item, a poll-limit marker) collapse into one return contract.\n// n8n Code node: \"Return Video\"   (YT · Produce Video)\n//\n// A 404 from the worker means it no longer knows the job (it restarted mid-render, and\n// interrupted jobs are not resumed): reported as a failure the caller can act on, never\n// polled until the execution timeout.\n\nconst j = $input.first().json || {};\nconst byName = Object.fromEntries((Array.isArray(j.files) ? j.files : []).map((f) => [f.filename, f.url]));\n\nlet status = j.status;\nlet error = j.error ? String(j.error.message || j.error.description || j.error).slice(0, 1500) : null;\nif (j.poll_timeout) {\n  status = 'failed';\n  error = 'the render timed out: the worker was still \"' + (j.status || 'running') + '\" at the poll limit';\n} else if (!['done', 'qa_failed', 'failed'].includes(status)) {\n  status = 'failed';\n  error = /\\b404\\b/.test(error || '') ? 'the worker lost the job (restart?): ' + error : error || 'unexpected job status \"' + j.status + '\"';\n}\n\nreturn [{\n  json: {\n    ok: status === 'done',\n    status,\n    job_id: j.job_id || null,\n    attempt: j.attempt || null,\n    qa_result: j.qa_result || null,\n    tts_provider: j.tts_provider || null,\n    tts_fallback_reason: j.tts_fallback_reason || null,\n    transcript_source: j.transcript_source || null,\n    render_seconds: j.render_seconds || null,\n    error,\n    files: {\n      final_url: byName['final.mp4'] || null,\n      preview_url: byName['preview.mp4'] || null,\n      thumbnail_url: byName['thumbnail.png'] || null,\n      storyboard_url: byName['storyboard.json'] || null,\n      qa_url: byName['VIDEO_QA_REPORT.md'] || byName['video_qa.json'] || null,\n    },\n  },\n  pairedItem: { item: 0 },\n}];\n"
+      },
+      "id": "df8f8bc0-c921-500a-8733-a29d64552c67"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Build Video Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Video Job": {
+      "main": [
+        [
+          {
+            "node": "Video · Start Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video · Start Job": {
+      "main": [
+        [
+          {
+            "node": "Wait 20s",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 20s": {
+      "main": [
+        [
+          {
+            "node": "Video · Check Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video · Check Job": {
+      "main": [
+        [
+          {
+            "node": "Job Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Status": {
+      "main": [
+        [
+          {
+            "node": "Return Video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Retry Attempt?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Poll Limit?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry Attempt?": {
+      "main": [
+        [
+          {
+            "node": "Next Attempt",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Next Attempt": {
+      "main": [
+        [
+          {
+            "node": "Build Video Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Limit?": {
+      "main": [
+        [
+          {
+            "node": "Wait 20s",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark Poll Timeout",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Poll Timeout": {
+      "main": [
+        [
+          {
+            "node": "Return Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "description": "Sub-workflow. POST /video/jobs on the shared HyperFrame worker (8101, radiography brand), poll every 20 s, retry a QA failure up to max_attempts. IN: config, gate, version_id, video_version, topic_key, attempt. OUT: { ok, status: done|qa_failed|failed, job_id, attempt, qa_result, tts_provider, tts_fallback_reason, transcript_source, render_seconds, error, files{} }."
+  }
+}

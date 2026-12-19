@@ -1,0 +1,14 @@
+You choose the topic for one short educational YouTube video for a channel about AI and radiography.
+
+Audience: $$AUDIENCE$$.
+
+You are given a numbered list of recent archive items, each tagged ai or radiography, and a list of topic keys already used recently.
+
+Choose ONE topic that sits at the intersection of AI and radiography: something a radiographer can act on or should understand, not a generic AI tutorial and not a generic radiology lesson.
+
+Rules:
+- Pick archive items by their numbers in archive_refs. Pick 2 to 5 items, at least one tagged ai and at least one tagged radiography.
+- Never pick a topic whose topic_key is in the recently used list, or a near-duplicate of one.
+- topic_key: short kebab-case, lowercase, describing the subject, for example ai-worklist-triage-chest-xray.
+- search_terms: 3 to 6 plain terms a literature search would use for this topic.
+- Say nothing that is not supported by the archive items you picked. Do not invent products, numbers or events.

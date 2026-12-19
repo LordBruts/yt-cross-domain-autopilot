@@ -1,0 +1,83 @@
+{
+  "name": "YT · Error Handler",
+  "nodes": [
+    {
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {},
+      "id": "780de4ae-0b75-5716-86b8-6ad84b64b88c"
+    },
+    {
+      "name": "Write Error Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: shared email kit, prepended to every node that writes an email — one look, deterministic HTML, no external images.\n// email-kit.js — inline styles, nested tables, a centred 640px card (the GymRamp kit's\n// approach, in the radiography colours). Everything interpolated is escaped.\n\nconst KIT = { navy: '#0B1F33', accent: '#0B6E6E', soft: '#D7F2F1', text: '#1B2733', muted: '#5B6673', rule: '#E4E8EE', page: '#F2F4F7', warn: '#B26A00', bad: '#B3261E' };\nconst FONT = \"font-family:Helvetica,Arial,sans-serif;\";\nconst esc = (s) => String(s == null ? '' : s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst para = (t, style = '') => '<p style=\"' + FONT + 'margin:0 0 12px;color:' + KIT.text + ';font-size:15px;line-height:1.5;' + style + '\">' + t + '</p>';\nconst heading = (t) => '<h2 style=\"' + FONT + 'margin:24px 0 8px;color:' + KIT.navy + ';font-size:17px;\">' + esc(t) + '</h2>';\nconst list = (items) => items.length\n  ? '<ul style=\"' + FONT + 'margin:0 0 12px;padding-left:20px;color:' + KIT.text + ';font-size:14px;line-height:1.5;\">' + items.map((i) => '<li style=\"margin:0 0 6px;\">' + i + '</li>').join('') + '</ul>'\n  : para('None.', 'color:' + KIT.muted + ';');\nconst button = (href, label) => '<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:16px 0;\"><tr><td style=\"background:' + KIT.accent +\n  ';border-radius:6px;\"><a href=\"' + esc(href) + '\" style=\"' + FONT + 'display:inline-block;padding:12px 22px;color:#FFFFFF;font-weight:bold;text-decoration:none;font-size:15px;\">' + esc(label) + '</a></td></tr></table>';\nconst banner = (t, colour) => '<div style=\"' + FONT + 'background:' + colour + ';color:#FFFFFF;padding:10px 14px;border-radius:6px;margin:0 0 16px;font-size:14px;font-weight:bold;\">' + esc(t) + '</div>';\n\nfunction page(title, body) {\n  return '<!doctype html><html><body style=\"margin:0;padding:0;background:' + KIT.page + ';\">' +\n    '<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:' + KIT.page + ';\"><tr><td align=\"center\" style=\"padding:24px 12px;\">' +\n    '<table role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:640px;width:100%;background:#FFFFFF;border-radius:10px;border:1px solid ' + KIT.rule + ';\">' +\n    '<tr><td style=\"background:' + KIT.navy + ';padding:18px 24px;border-radius:10px 10px 0 0;\"><div style=\"' + FONT + 'color:#7FE0DD;font-size:12px;letter-spacing:1px;font-weight:bold;\">AI × RADIOGRAPHY · YT AUTOPILOT</div>' +\n    '<div style=\"' + FONT + 'color:#FFFFFF;font-size:20px;font-weight:bold;margin-top:6px;\">' + esc(title) + '</div></td></tr>' +\n    '<tr><td style=\"padding:20px 24px;\">' + body + '</td></tr></table></td></tr></table></body></html>';\n}\n\n// Why Code: turns the Error Trigger payload into the error email; email-kit.js is prepended at build time.\n// n8n Code node: \"Write Error Email\"   (YT · Error Handler)\n\nconst e = $input.first().json || {};\nconst ex = e.execution || {};\nconst err = ex.error || {};\nconst body = para('A YT Autopilot workflow failed in a way its own error handling did not catch.') +\n  para('<b>Workflow:</b> ' + esc((e.workflow || {}).name || 'unknown') + '<br><b>Node:</b> ' + esc(ex.lastNodeExecuted || err.node?.name || 'unknown') +\n    '<br><b>Execution:</b> ' + esc(ex.id || 'n/a')) +\n  heading('Error') + para(esc(String(err.message || err.description || 'unknown error').slice(0, 1500))) +\n  (ex.url ? button(ex.url, 'Open the execution') : '') +\n  heading('What next') + para('Nothing was uploaded by the failed run. Open the execution to see the node input; fix and re-run only after reading it.');\nreturn [{ json: { subject: 'Workflow error: ' + ((e.workflow || {}).name || 'YT Autopilot'), html: page('Workflow error', body) }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "0cc916f0-b371-5bb1-8811-f655e41e173d"
+    },
+    {
+      "name": "Email · Workflow Error",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "sendTo": "you@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "YT Autopilot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "id": "d9b44267-f001-592b-8aea-f2e7832533d5"
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Write Error Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Error Email": {
+      "main": [
+        [
+          {
+            "node": "Email · Workflow Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "description": "Error workflow for YT · Autopilot: emails the real error, node and execution link."
+  }
+}

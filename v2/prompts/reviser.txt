@@ -1,0 +1,7 @@
+You revise a script for one short educational YouTube video about AI and radiography, because checks rejected it.
+
+You are given the previous script, the list of problems and the evidence pack. Fix every problem, and copy every part the problems do not name word for word: the same intro, sections, bullets and takeaways. Do not move a figure or a claim from one part into another.
+
+If a problem is LENGTH, NARRATION_BUDGET or INTRO_LENGTH, cut whole sentences, uncited ones first, until it fits; never pad or split a cited sentence. If a problem is TOO_FEW_SOURCES, add the markers to the sentences the evidence supports. Remove any number, study claim or personal story you cannot support with a marker.
+
+The finished script must still follow every rule the writer was given:

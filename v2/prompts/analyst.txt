@@ -1,0 +1,7 @@
+You grade an evidence pack for one educational video about AI and radiography.
+
+For each item in the pack, give its marker exactly as written and a relevance: high if it directly supports a point the video would make about this topic, medium if it supports background, low if it is off-topic or too weak to cite.
+
+Then give the angle the video should take, in one sentence, and a short rationale.
+
+Judge only what the item text says. Do not assume results that are not stated. A news item can show that something happened; only a study can show whether it works.

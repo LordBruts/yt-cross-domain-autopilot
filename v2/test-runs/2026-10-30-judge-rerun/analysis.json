@@ -1,0 +1,91 @@
+{
+  "ok": true,
+  "produce": true,
+  "reason": "5 relevant sources, 3 of them studies",
+  "relevant_markers": [
+    "E02",
+    "E04",
+    "E05",
+    "N01",
+    "N02"
+  ],
+  "angle": "Use repeat CTPA after an initially negative PE scan as a case study showing that imaging AI must account for prior results, pre-test probability, clinical trajectory, and workflow rather than simply flagging image patterns.",
+  "rationale": "N02 directly reports that repeat CTPA may have limited diagnostic value, while E02 shows that PE-detection AI has only preliminary retrospective evidence and notable risk of bias; E04 and E05 provide clinical background on risk assessment and thrombotic context, and N01 supports the broader importance of context without establishing clinical effectiveness.",
+  "evidence": [
+    {
+      "marker": "E02",
+      "kind": "study",
+      "source_key": "doi:10.1038/s41598-021-95249-3",
+      "doi": "10.1038/s41598-021-95249-3",
+      "pmid": "34349191",
+      "pmcid": "PMC8338977",
+      "url": "https://doi.org/10.1038/s41598-021-95249-3",
+      "citation": "Soffer, S., Klang, E., Shimon, O., et al. (2021). Deep learning for pulmonary embolism detection on computed tomography pulmonary angiogram: a systematic review and meta-analysis. Scientific reports.",
+      "year": 2021,
+      "design": "systematic_review",
+      "open_access": true,
+      "summary": "Computed tomographic pulmonary angiography (CTPA) is the gold standard for pulmonary embolism (PE) diagnosis. However, this diagnosis is susceptible to misdiagnosis. In this study, we aimed to perform a systematic review of current literature applying deep learning for the diagnosis of PE on CTPA. MEDLINE/PUBMED were searched for studies that reported on the accuracy of deep learning algorithms for PE on CTPA. The risk of bias was evaluated using the QUADAS-2 tool. Pooled sensitivity and specificity were calculated. Summary receiver operating characteristic curves were plotted. Seven studies met our inclusion criteria. A total of 36,847 CTPA studies were analyzed. All studies were retrospective. Five studies provided enough data to calculate summary estimates. The pooled sensitivity and specificity for PE detection were 0.88 (95% CI 0.803-0.927) and 0.86 (95% CI 0.756-0.924), respectively. Most studies had a high risk of bias. Our study suggests that deep learning models can detect PE on CTPA with satisfactory sensitivity and an acceptable number of false positive cases. Yet, these are only preliminary retrospective works, indicating the need for future research to determine the cl",
+      "source_id": 23
+    },
+    {
+      "marker": "E04",
+      "kind": "study",
+      "source_key": "doi:10.1002/14651858.cd010864.pub2",
+      "doi": "10.1002/14651858.cd010864.pub2",
+      "pmid": "27494075",
+      "pmcid": "PMC6457638",
+      "url": "https://doi.org/10.1002/14651858.cd010864.pub2",
+      "citation": "Crawford, F., Andras, A., Welch, K., et al. (2016). D-dimer test for excluding the diagnosis of pulmonary embolism. The Cochrane database of systematic reviews.",
+      "year": 2016,
+      "design": "systematic_review",
+      "open_access": false,
+      "summary": "Background Pulmonary embolism (PE) can occur when a thrombus (blood clot) travels through the veins and lodges in the arteries of the lungs, producing an obstruction. People who are thought to be at risk include those with cancer, people who have had a recent surgical procedure or have experienced long periods of immobilisation and women who are pregnant. The clinical presentation can vary, but unexplained respiratory symptoms such as difficulty breathing, chest pain and an increased respiratory rate are common.D-dimers are fragments of protein released into the circulation when a blood clot breaks down as a result of normal body processes or with use of prescribed fibrinolytic medication. The D-dimer test is a laboratory assay currently used to rule out the presence of high D-dimer plasma levels and, by association, venous thromboembolism (VTE). D-dimer tests are rapid, simple and inexpensive and can prevent the high costs associated with expensive diagnostic tests. Objectives To investigate the ability of the D-dimer test to rule out a diagnosis of acute PE in patients treated in hospital outpatient and accident and emergency (A&E) settings who have had a pre-test probability (PT",
+      "source_id": 25
+    },
+    {
+      "marker": "E05",
+      "kind": "study",
+      "source_key": "doi:10.1007/s11239-021-02394-7",
+      "doi": "10.1007/s11239-021-02394-7",
+      "pmid": "33586113",
+      "pmcid": "PMC7882250",
+      "url": "https://doi.org/10.1007/s11239-021-02394-7",
+      "citation": "Jenner, W. J., Kanji, R., Mirsadraee, S., et al. (2021). Thrombotic complications in 2928 patients with COVID-19 treated in intensive care: a systematic review. Journal of thrombosis and thrombolysis.",
+      "year": 2021,
+      "design": "systematic_review",
+      "open_access": true,
+      "summary": "A prothrombotic state is reported with severe COVID-19 infection, which can manifest in venous and arterial thrombotic events. Coagulopathy is reflective of more severe disease and anticoagulant thromboprophylaxis is recommended in hospitalized patients. However, the prevalence of thrombosis on the intensive care unit (ICU) remains unclear, including whether this is sufficiently addressed by conventional anticoagulant thromboprophylaxis. We aimed to identify the rate of thrombotic complications in ICU-treated patients with COVID-19, to inform recommendations for diagnosis and management. A systematic review was conducted to assess the incidence of thrombotic complications in ICU-treated patients with COVID-19. Observational studies and registries reporting thrombotic complications in ICU-treated patients were included. Information extracted included patient demographics, use of thromboprophylaxis or anticoagulation, method of identifying thrombotic complications, and reported patient outcomes. In 28 studies including 2928 patients, thrombotic complications occurred in 34% of ICU-managed patients, with deep venous thrombosis reported in 16.1% and pulmonary embolism in 12.6% of patie",
+      "source_id": 18
+    },
+    {
+      "marker": "N01",
+      "kind": "news",
+      "source_key": "url:https://www.technologyreview.com/2026/10/28/1147709/creating-ai-value-with-enterprise-context/",
+      "doi": null,
+      "pmid": null,
+      "pmcid": null,
+      "url": "https://www.technologyreview.com/2026/10/28/1147709/creating-ai-value-with-enterprise-context/",
+      "citation": "MIT Technology Review (AI) (2026-10-28). Creating AI value with enterprise context. MIT Technology Review (AI).",
+      "year": 2026,
+      "design": "news",
+      "open_access": true,
+      "summary": "An MIT Technology Review Insights poll found that while every surveyed organization uses AI to some degree, only 16% are extracting transformative value. Forty percent report moderate gains in specific tasks or teams, 21% report meaningful gains, and 23% report minimal or no returns. Thirty-eight percent of companies are still piloting AI use cases, 35% are using tools like copilots or chat assistants to assist employees, only 12% have AI agents in production, and 3% use AI to do most of the work in key processes. Prukalpa Sankar, co-founder of Atlan, is quoted saying the missing layer is context and compares AI without a context layer to hiring the smartest intern while blindfolding them.",
+      "source_id": 9
+    },
+    {
+      "marker": "N02",
+      "kind": "news",
+      "source_key": "url:https://radiologybusiness.com/topics/medical-imaging/computed-tomography-ct/study-questions-value-repeat-ct-exams-after-initial-scan-shows-negative-pulmonary-embolism",
+      "doi": null,
+      "pmid": null,
+      "pmcid": null,
+      "url": "https://radiologybusiness.com/topics/medical-imaging/computed-tomography-ct/study-questions-value-repeat-ct-exams-after-initial-scan-shows-negative-pulmonary-embolism",
+      "citation": "Radiology Business (2026-09-14). Study questions value of repeat CT exams after initial scan shows up negative for pulmonary embolism. Radiology Business.",
+      "year": 2026,
+      "design": "news",
+      "open_access": true,
+      "summary": "The article text provides no specific figures, patient numbers, or effect sizes. It states only that repeat CTPA after an initial negative exam may have limited diagnostic value for ED patients, per research in Emergency Radiology.",
+      "source_id": 10
+    }
+  ]
+}

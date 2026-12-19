@@ -1,0 +1,282 @@
+{
+  "ok": true,
+  "revised": false,
+  "passed": true,
+  "blocking": [],
+  "advisory": [
+    {
+      "code": "UNCITED_CLAIM",
+      "where": "section 1",
+      "detail": "These figures come from retrospective studies analysing image patterns."
+    },
+    {
+      "code": "PROFESSION_CONFUSION",
+      "where": "section 5",
+      "detail": "The flag may reach the radiographer, radiologist or referrer depending on local workflow."
+    },
+    {
+      "code": "EDITOR",
+      "where": "judge",
+      "detail": "Deep learning models detect pulmonary embolism on CTPA with pooled sensitivity of 0.88 and specificity of 0.86 [1]. — Pooled retrospective performance estimates should be qualified by study heterogeneity, dataset limitations, and the fact that they do not establish prospective clinical benefit or general performance in practice."
+    },
+    {
+      "code": "EDITOR",
+      "where": "judge",
+      "detail": "That works when the clinical question is straightforward. — The cited image-based accuracy figures do not support the broader implication that model performance is reliable whenever the clinical question is straightforward."
+    },
+    {
+      "code": "EDITOR",
+      "where": "judge",
+      "detail": "The pre-test probability is no longer the same as the first presentation. — A repeat presentation may have a different probability, but it is not necessarily different, and the direction of change depends on the new symptoms, examination, timing, and other evidence."
+    },
+    {
+      "code": "EDITOR",
+      "where": "judge",
+      "detail": "The D-dimer test is used to rule out PE when pre-test probability is low [3]. — D-dimer is generally used within a validated diagnostic pathway for patients with low or sometimes intermediate probability, with age-adjusted or other thresholds in some settings, rather than as a standalone rule-out test."
+    },
+    {
+      "code": "EDITOR",
+      "where": "judge",
+      "detail": "Only 16% of organisations extract transformative AI value, with context cited as the missing layer [4]. — A general enterprise-AI statistic does not establish that clinical context is the missing layer for PE-detection models or that the figure applies to radiology organisations."
+    },
+    {
+      "code": "EDITOR",
+      "where": "judge",
+      "detail": "An AI that flags every suspicious pattern ignores this clinical logic. — This overstates the behaviour and purpose of image-based triage systems, which may deliberately flag image findings for human review rather than make a probability-based decision about whether scanning is appropriate."
+    },
+    {
+      "code": "EDITOR",
+      "where": "judge",
+      "detail": "AI that lacks this context cannot distinguish appropriate from low-yield repeat scans. — The statement treats scan appropriateness as an expected function of a PE-detection tool, although many such systems are designed only to detect or prioritise image findings and are not validated to judge whether an examination should have been performed."
+    },
+    {
+      "code": "EDITOR",
+      "where": "judge",
+      "detail": "Most AI models have no access to the prior negative scan or the clinical reason for repeating. — This broad claim is not established by the cited sources and may be false for integrated systems that retrieve prior imaging, reports, orders, or clinical data."
+    },
+    {
+      "code": "EDITOR",
+      "where": "judge",
+      "detail": "The flag may reach the radiographer, radiologist or referrer depending on local workflow. — Although workflow varies, this wording may blur professional roles because radiographers generally acquire examinations while radiologists interpret them and referrers usually provide the clinical indication and make ordering decisions."
+    },
+    {
+      "code": "EDITOR",
+      "where": "judge",
+      "detail": "Check if it adjusts flagging thresholds based on pre-test probability or time since initial scan. — Threshold changes should not be treated as inherently appropriate: they require clinical governance, validation, calibration, and a defined human-review pathway rather than informal workflow adjustment."
+    }
+  ],
+  "references": [
+    {
+      "n": 1,
+      "marker": "E02",
+      "kind": "study",
+      "citation": "Soffer, S., Klang, E., Shimon, O., et al. (2021). Deep learning for pulmonary embolism detection on computed tomography pulmonary angiogram: a systematic review and meta-analysis. Scientific reports.",
+      "url": "https://doi.org/10.1038/s41598-021-95249-3",
+      "year": 2021,
+      "design": "systematic_review",
+      "source_id": 23
+    },
+    {
+      "n": 2,
+      "marker": "N02",
+      "kind": "news",
+      "citation": "Radiology Business (2026-09-14). Study questions value of repeat CT exams after initial scan shows up negative for pulmonary embolism. Radiology Business.",
+      "url": "https://radiologybusiness.com/topics/medical-imaging/computed-tomography-ct/study-questions-value-repeat-ct-exams-after-initial-scan-shows-negative-pulmonary-embolism",
+      "year": 2026,
+      "design": "news",
+      "source_id": 10
+    },
+    {
+      "n": 3,
+      "marker": "E04",
+      "kind": "study",
+      "citation": "Crawford, F., Andras, A., Welch, K., et al. (2016). D-dimer test for excluding the diagnosis of pulmonary embolism. The Cochrane database of systematic reviews.",
+      "url": "https://doi.org/10.1002/14651858.cd010864.pub2",
+      "year": 2016,
+      "design": "systematic_review",
+      "source_id": 25
+    },
+    {
+      "n": 4,
+      "marker": "N01",
+      "kind": "news",
+      "citation": "MIT Technology Review (AI) (2026-10-28). Creating AI value with enterprise context. MIT Technology Review (AI).",
+      "url": "https://www.technologyreview.com/2026/10/28/1147709/creating-ai-value-with-enterprise-context/",
+      "year": 2026,
+      "design": "news",
+      "source_id": 9
+    },
+    {
+      "n": 5,
+      "marker": "E05",
+      "kind": "study",
+      "citation": "Jenner, W. J., Kanji, R., Mirsadraee, S., et al. (2021). Thrombotic complications in 2928 patients with COVID-19 treated in intensive care: a systematic review. Journal of thrombosis and thrombolysis.",
+      "url": "https://doi.org/10.1007/s11239-021-02394-7",
+      "year": 2021,
+      "design": "systematic_review",
+      "source_id": 18
+    }
+  ],
+  "claims": [
+    {
+      "section_no": 1,
+      "text": "Deep learning models detect pulmonary embolism on CTPA with pooled sensitivity of 0.88 and specificity of 0.86 [1].",
+      "markers": [
+        "E02"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 1,
+      "text": "These figures come from retrospective studies analysing image patterns.",
+      "markers": [],
+      "status": "uncited"
+    },
+    {
+      "section_no": 2,
+      "text": "Research questions whether repeat CTPA after a negative initial scan adds diagnostic value in the emergency department [2].",
+      "markers": [
+        "N02"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 3,
+      "text": "The D-dimer test is used to rule out PE when pre-test probability is low [3].",
+      "markers": [
+        "E04"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 3,
+      "text": "Only 16% of organisations extract transformative AI value, with context cited as the missing layer [4].",
+      "markers": [
+        "N01"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 4,
+      "text": "In COVID-19 ICU patients, pulmonary embolism occurred in 12.6% across 2928 patients [5].",
+      "markers": [
+        "E05"
+      ],
+      "status": "cited"
+    }
+  ],
+  "words": 381,
+  "narration_chars": 2489,
+  "script": {
+    "title": "Why AI Needs Context Before Flagging Repeat CTPA",
+    "subtitle": "Clinical trajectory and prior results matter when AI flags a repeat scan",
+    "intro_notes": "By the end, you will know why repeat CTPA needs clinical context, how pre-test probability shapes interpretation, and what questions to ask before AI flags a repeat scan.",
+    "sections": [
+      {
+        "title": "AI can detect PE patterns with good accuracy",
+        "bullets": [
+          "Pooled sensitivity 0.88",
+          "Pooled specificity 0.86",
+          "Detection on image alone"
+        ],
+        "notes": "Deep learning models detect pulmonary embolism on CTPA with pooled sensitivity of 0.88 and specificity of 0.86 [1]. These figures come from retrospective studies analysing image patterns. The models flag findings based on what the scan shows, not what came before. That works when the clinical question is straightforward.",
+        "refs": [
+          1
+        ]
+      },
+      {
+        "title": "Repeat CTPA is a different clinical question",
+        "bullets": [
+          "Initial scan was negative",
+          "Pre-test probability has changed",
+          "Clinical trajectory matters"
+        ],
+        "notes": "A repeat scan follows an initially negative exam, but the pre-test probability is no longer the same as the first presentation. Research questions whether repeat CTPA after a negative initial scan adds diagnostic value in the emergency department [2]. That means the clinical trajectory between scans changes what a new finding means.",
+        "refs": [
+          2
+        ]
+      },
+      {
+        "title": "Pre-test probability guides interpretation",
+        "bullets": [
+          "D-dimer rules out low probability",
+          "High probability changes threshold",
+          "Context layer is missing"
+        ],
+        "notes": "The D-dimer test is used to rule out PE when pre-test probability is low [3]. When probability is high, the threshold for action shifts, not the image pattern alone. Only 16% of organisations extract transformative AI value, with context cited as the missing layer [4]. An AI that flags every suspicious pattern ignores this clinical logic.",
+        "refs": [
+          3,
+          4
+        ]
+      },
+      {
+        "title": "COVID intensive care shows variable PE rates",
+        "bullets": [
+          "PE in 12.6% of ICU patients",
+          "Prothrombotic state reported",
+          "Clinical context drives scanning"
+        ],
+        "notes": "In COVID-19 ICU patients, pulmonary embolism occurred in 12.6% across 2928 patients [5]. A prothrombotic state was reported with severe infection. Repeat imaging decisions depend on the full clinical picture, including new symptoms and alternative diagnoses. AI that lacks this context cannot distinguish appropriate from low-yield repeat scans.",
+        "refs": [
+          5
+        ]
+      },
+      {
+        "title": "The model flags patterns, not trajectories",
+        "bullets": [
+          "No access to prior results",
+          "No pre-test probability input",
+          "Workflow context is absent"
+        ],
+        "notes": "Most AI models have no access to the prior negative scan, but they flag the current image as if it were the first. They do not receive pre-test probability or the time between scans. That means a flagged repeat scan is not the same as a flagged first scan. The flag may reach the radiographer, radiologist or referrer depending on local workflow.",
+        "refs": []
+      },
+      {
+        "title": "Questions to ask before go-live",
+        "bullets": [
+          "Does it see prior results?",
+          "Can it adjust for probability?",
+          "How does it handle repeats?"
+        ],
+        "notes": "Before deployment, ask whether the model accesses prior imaging, clinical data, and pre-test probability. Check if it adjusts flagging thresholds based on time since initial scan, not just image patterns. Confirm how it handles repeat exams and whether it distinguishes them from first presentations. These questions reveal whether the tool fits the workflow.",
+        "refs": []
+      }
+    ],
+    "takeaways": [
+      "AI that flags image patterns alone misses clinical context.",
+      "Repeat CTPA after negative scans requires prior results and probability.",
+      "Ask whether the model sees trajectory before it flags a repeat scan."
+    ],
+    "takeaways_notes": "To recap. AI that flags image patterns alone misses clinical context. Repeat CTPA after negative scans requires prior results and probability. Ask whether the model sees trajectory before it flags a repeat scan.",
+    "seo": {
+      "title": "Why AI Needs Context Before Flagging Repeat CTPA",
+      "description": "Repeat CTPA after a negative scan requires clinical context, not just image patterns. Learn why pre-test probability, prior results, and trajectory matter when AI flags a repeat exam, and what questions to ask before deployment.",
+      "tags": [
+        "AI radiology",
+        "CTPA",
+        "pulmonary embolism",
+        "clinical context",
+        "repeat imaging",
+        "pre-test probability",
+        "radiographer workflow",
+        "AI deployment",
+        "medical imaging AI",
+        "PE detection"
+      ]
+    }
+  },
+  "edited": true,
+  "editor_fixes": [
+    {
+      "quote": "The decision to repeat imaging depends on clinical deterioration, not just the prior scan result.",
+      "why": "Repeat CTPA decisions depend on the full current clinical assessment, including persistent or new suspicion, alternative diagnoses, treatment, and risks, while the cited COVID prevalence study does not establish this decision rule.",
+      "severity": "fix"
+    },
+    {
+      "quote": "The radiographer sees the flag but not the reasoning behind the repeat.",
+      "why": "This assigns a uniform workflow and role to radiographers even though they may see the referral indication and prior imaging, while AI alerts may instead be routed to radiologists or other clinicians.",
+      "severity": "fix"
+    }
+  ],
+  "pacing": "rewritten"
+}

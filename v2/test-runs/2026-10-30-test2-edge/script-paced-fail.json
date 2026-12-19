@@ -1,0 +1,322 @@
+{
+  "ok": true,
+  "revised": true,
+  "passed": true,
+  "blocking": [],
+  "advisory": [
+    {
+      "code": "UNCITED_CLAIM",
+      "where": "section 2",
+      "detail": "While a negative CTPA reduces the likelihood of PE, clinical circumstances can change, and the interpretation of a repeat scan depends on the evolving clinical picture."
+    },
+    {
+      "code": "UNCITED_CLAIM",
+      "where": "section 3",
+      "detail": "When pre-test probability is lower, the positive predictive value of any test falls, meaning more flagged findings may not represent true disease."
+    },
+    {
+      "code": "UNCITED_CLAIM",
+      "where": "section 6",
+      "detail": "Before deploying PE detection AI, ask whether the tool accesses prior imaging reports, adjusts its threshold based on scan indication, and handles repeat studies differently from first-time exams."
+    },
+    {
+      "code": "UNCITED_CLAIM",
+      "where": "section 6",
+      "detail": "An algorithm that treats every CTPA the same will generate alerts that don't match clinical urgency, increasing your workload without improving care."
+    },
+    {
+      "code": "EDITOR",
+      "where": "judge",
+      "detail": "D-dimer rules out PE — This is too absolute for a displayed takeaway because D-dimer can help rule out PE only in appropriately selected patients with sufficiently low or intermediate pre-test probability, and it is not a standalone rule-out test."
+    },
+    {
+      "code": "EDITOR",
+      "where": "judge",
+      "detail": "Research suggests repeat CTPA after an initial negative exam may have limited diagnostic value for emergency department patients [2]. — The cited secondary-source title does not establish that this conclusion applies broadly to all emergency-department repeat CTPA examinations without specifying the study's time interval, patient selection, and clinical circumstances."
+    },
+    {
+      "code": "EDITOR_FIX",
+      "where": "judge",
+      "detail": "The threshold for action must adjust to the clinical setting. — The prevalence figures in [4] support different base rates but do not by themselves establish that an AI action threshold must be changed, which requires population-specific validation, calibration, and clinical governance."
+    },
+    {
+      "code": "EDITOR",
+      "where": "judge",
+      "detail": "Before deploying PE detection AI, ask whether the tool accesses prior imaging reports, adjusts its threshold based on scan indication, and handles repeat studies differently from first-time exams. — This presents indication-based threshold adjustment and special repeat-study handling as expected requirements without evidence that they are validated or appropriate for every tool, whereas clinical context may instead be used for review, prioritisation, or audit."
+    },
+    {
+      "code": "EDITOR",
+      "where": "judge",
+      "detail": "An algorithm that treats every CTPA the same will generate alerts that don't match clinical urgency, increasing your workload without improving care. — The cited sources do not support this categorical causal claim: identical image-analysis thresholds do not necessarily produce clinically inappropriate alerts or fail to improve care, and those outcomes require workflow-specific evaluation."
+    }
+  ],
+  "references": [
+    {
+      "n": 1,
+      "marker": "E02",
+      "kind": "study",
+      "citation": "Soffer, S., Klang, E., Shimon, O., et al. (2021). Deep learning for pulmonary embolism detection on computed tomography pulmonary angiogram: a systematic review and meta-analysis. Scientific reports.",
+      "url": "https://doi.org/10.1038/s41598-021-95249-3",
+      "year": 2021,
+      "design": "systematic_review",
+      "source_id": 23
+    },
+    {
+      "n": 2,
+      "marker": "N02",
+      "kind": "news",
+      "citation": "Radiology Business (2026-09-14). Study questions value of repeat CT exams after initial scan shows up negative for pulmonary embolism. Radiology Business.",
+      "url": "https://radiologybusiness.com/topics/medical-imaging/computed-tomography-ct/study-questions-value-repeat-ct-exams-after-initial-scan-shows-negative-pulmonary-embolism",
+      "year": 2026,
+      "design": "news",
+      "source_id": 10
+    },
+    {
+      "n": 3,
+      "marker": "E04",
+      "kind": "study",
+      "citation": "Crawford, F., Andras, A., Welch, K., et al. (2016). D-dimer test for excluding the diagnosis of pulmonary embolism. The Cochrane database of systematic reviews.",
+      "url": "https://doi.org/10.1002/14651858.cd010864.pub2",
+      "year": 2016,
+      "design": "systematic_review",
+      "source_id": 25
+    },
+    {
+      "n": 4,
+      "marker": "E05",
+      "kind": "study",
+      "citation": "Jenner, W. J., Kanji, R., Mirsadraee, S., et al. (2021). Thrombotic complications in 2928 patients with COVID-19 treated in intensive care: a systematic review. Journal of thrombosis and thrombolysis.",
+      "url": "https://doi.org/10.1007/s11239-021-02394-7",
+      "year": 2021,
+      "design": "systematic_review",
+      "source_id": 18
+    },
+    {
+      "n": 5,
+      "marker": "N01",
+      "kind": "news",
+      "citation": "MIT Technology Review (AI) (2026-10-28). Creating AI value with enterprise context. MIT Technology Review (AI).",
+      "url": "https://www.technologyreview.com/2026/10/28/1147709/creating-ai-value-with-enterprise-context/",
+      "year": 2026,
+      "design": "news",
+      "source_id": 9
+    }
+  ],
+  "claims": [
+    {
+      "section_no": 1,
+      "text": "Deep learning models detect pulmonary embolism on CTPA with pooled sensitivity of 0.88 and specificity of 0.86 [1].",
+      "markers": [
+        "E02"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 1,
+      "text": "These figures come from retrospective studies analysing over thirty-six thousand scans [1].",
+      "markers": [
+        "E02"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 2,
+      "text": "Research suggests repeat CTPA after an initial negative exam may have limited diagnostic value for emergency department patients [2].",
+      "markers": [
+        "N02"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 2,
+      "text": "While a negative CTPA reduces the likelihood of PE, clinical circumstances can change, and the interpretation of a repeat scan depends on the evolving clinical picture.",
+      "markers": [],
+      "status": "uncited"
+    },
+    {
+      "section_no": 3,
+      "text": "D-dimer testing is used to rule out PE, but its performance depends on pre-test probability [3].",
+      "markers": [
+        "E04"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 3,
+      "text": "When pre-test probability is lower, the positive predictive value of any test falls, meaning more flagged findings may not represent true disease.",
+      "markers": [],
+      "status": "uncited"
+    },
+    {
+      "section_no": 4,
+      "text": "In ICU patients with COVID, pulmonary embolism occurred in 12.6 percent, with overall thrombotic complications in 34 percent [4].",
+      "markers": [
+        "E05"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 5,
+      "text": "A survey found only sixteen percent of organisations extract transformative value from AI [5].",
+      "markers": [
+        "N01"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 5,
+      "text": "One expert compared AI without context to hiring the smartest intern while blindfolding them [5].",
+      "markers": [
+        "N01"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 6,
+      "text": "Before deploying PE detection AI, ask whether the tool accesses prior imaging reports, adjusts its threshold based on scan indication, and handles repeat studies differently from first-time exams.",
+      "markers": [],
+      "status": "uncited"
+    },
+    {
+      "section_no": 6,
+      "text": "An algorithm that treats every CTPA the same will generate alerts that don't match clinical urgency, increasing your workload without improving care.",
+      "markers": [],
+      "status": "uncited"
+    },
+    {
+      "section_no": 7,
+      "text": "AI detecting PE achieves 0.88 sensitivity and 0.86 specificity, but these figures come from retrospective studies that don't account for repeat scans or clinical context [1].",
+      "markers": [
+        "E02"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 7,
+      "text": "Repeat CTPA after a negative scan poses a different clinical question, and the interpretation depends on the evolving clinical picture and pre-test probability [2] [3].",
+      "markers": [
+        "N02",
+        "E04"
+      ],
+      "status": "cited"
+    }
+  ],
+  "words": 387,
+  "narration_chars": 2604,
+  "script": {
+    "title": "Why AI Needs Clinical Context Before Flagging Repeat CTPA",
+    "subtitle": "How prior results and clinical trajectory affect PE detection algorithms",
+    "intro_notes": "By the end, you'll understand why AI tools that flag pulmonary embolism must account for prior results and clinical trajectory, not just image features.",
+    "sections": [
+      {
+        "title": "AI Can Detect PE, But Not Why the Scan Was Ordered",
+        "bullets": [
+          "Pooled sensitivity 0.88 [1]",
+          "Pooled specificity 0.86 [1]",
+          "Retrospective studies only"
+        ],
+        "notes": "Deep learning models detect pulmonary embolism on CTPA with pooled sensitivity of 0.88 and specificity of 0.86 [1]. These figures come from retrospective studies analysing over thirty-six thousand scans [1]. But these algorithms see only the image. They don't know whether this is the patient's first CTPA or a repeat after a negative scan.",
+        "refs": [
+          1
+        ]
+      },
+      {
+        "title": "Repeat CTPA After Negative Scans: A Different Question",
+        "bullets": [
+          "Initial scan negative",
+          "Symptoms persist or recur",
+          "Limited diagnostic value reported"
+        ],
+        "notes": "Research suggests repeat CTPA after an initial negative exam may have limited diagnostic value for emergency department patients [2]. The clinical question has shifted. While a negative CTPA reduces the likelihood of PE, clinical circumstances can change, and the interpretation of a repeat scan depends on the evolving clinical picture.",
+        "refs": [
+          2
+        ]
+      },
+      {
+        "title": "Pre-Test Probability Changes Everything",
+        "bullets": [
+          "D-dimer rules out PE",
+          "Depends on pre-test probability",
+          "Clinical context essential"
+        ],
+        "notes": "D-dimer testing is used to rule out PE, but its performance depends on pre-test probability [3]. The same principle applies to imaging AI. When pre-test probability is lower, the positive predictive value of any test falls, meaning more flagged findings may not represent true disease.",
+        "refs": [
+          3
+        ]
+      },
+      {
+        "title": "High-Risk Populations Need Different Thresholds",
+        "bullets": [
+          "PE in 12.6% of COVID ICU patients [4]",
+          "Thrombotic complications 34% overall [4]",
+          "Context adjusts interpretation"
+        ],
+        "notes": "In ICU patients with COVID, pulmonary embolism occurred in 12.6 percent, with overall thrombotic complications in 34 percent [4]. An AI tool flagging PE in this population faces different base rates than in routine emergency department scans. The threshold for action must adjust to the clinical setting.",
+        "refs": [
+          4
+        ]
+      },
+      {
+        "title": "Context Is the Missing Layer",
+        "bullets": [
+          "Only 16% extract transformative value [5]",
+          "Context layer essential",
+          "Workflow integration matters"
+        ],
+        "notes": "A survey found only sixteen percent of organisations extract transformative value from AI [5]. One expert compared AI without context to hiring the smartest intern while blindfolding them [5]. For radiography AI, context means prior imaging, lab results, clinical history, and the reason for the current exam.",
+        "refs": [
+          5
+        ]
+      },
+      {
+        "title": "What Radiographers Should Ask Before Go-Live",
+        "bullets": [
+          "Does it see prior scans?",
+          "Does it adjust for indication?",
+          "How does it handle repeats?"
+        ],
+        "notes": "Before deploying PE detection AI, ask whether the tool accesses prior imaging reports, adjusts its threshold based on scan indication, and handles repeat studies differently from first-time exams. An algorithm that treats every CTPA the same will generate alerts that don't match clinical urgency, increasing your workload without improving care.",
+        "refs": []
+      }
+    ],
+    "takeaways": [
+      "AI detecting PE achieves 0.88 sensitivity and 0.86 specificity, but these figures come from retrospective studies that don't account for repeat scans or clinical context [1].",
+      "Repeat CTPA after a negative scan poses a different clinical question, and the interpretation depends on the evolving clinical picture and pre-test probability [2] [3].",
+      "Before deploying imaging AI, confirm it integrates prior results, scan indication, and clinical trajectory into its flagging logic."
+    ],
+    "takeaways_notes": "To recap. AI detecting PE achieves 0.88 sensitivity and 0.86 specificity, but these figures come from retrospective studies that don't account for repeat scans or clinical context [1]. Repeat CTPA after a negative scan poses a different clinical question, and the interpretation depends on the evolving clinical picture and pre-test probability [2] [3]. Before deploying imaging AI, confirm it integrates prior results, scan indication, and clinical trajectory into its flagging logic.",
+    "seo": {
+      "title": "Why AI Needs Clinical Context Before Flagging Repeat CTPA",
+      "description": "AI detects pulmonary embolism with 0.88 sensitivity, but repeat CTPA after negative scans requires clinical context. Learn what radiographers should ask before deploying PE detection algorithms that account for prior results and pre-test probability.",
+      "tags": [
+        "AI in radiology",
+        "pulmonary embolism",
+        "CTPA",
+        "clinical context",
+        "pre-test probability",
+        "radiography AI",
+        "medical imaging AI",
+        "PE detection",
+        "repeat imaging"
+      ]
+    }
+  },
+  "edited": true,
+  "editor_fixes": [
+    {
+      "quote": "The first scan already excluded PE.",
+      "why": "A negative CTPA does not absolutely exclude PE, and a repeat examination may be appropriate for a new event, changed symptoms, or a technically limited initial study.",
+      "severity": "fix"
+    },
+    {
+      "quote": "A repeat scan faces lower pre-test probability",
+      "why": "This is not universally true: persistent or recurrent symptoms, new risk factors, or a changed clinical state can increase rather than decrease pre-test probability.",
+      "severity": "fix"
+    },
+    {
+      "quote": "An algorithm trained on first-time scans will generate false positives on repeat studies if it ignores the prior negative result and the clinical trajectory that led to the repeat request.",
+      "why": "Lower prevalence can reduce positive predictive value, but it does not by itself prove that the algorithm's false-positive rate will increase, and the cited evidence does not establish this causal claim.",
+      "severity": "fix"
+    }
+  ]
+}

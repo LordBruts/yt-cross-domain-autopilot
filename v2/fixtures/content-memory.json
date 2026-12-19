@@ -1,0 +1,193 @@
+{
+ "_comment": "REAL output of Postgres \u00b7 Content Memory (content_engine), captured 2026-10-30 read-only. Shape: one row {facts, insights}.",
+ "row": {
+  "facts": [
+   {
+    "title": "This AI entrepreneur is developing agents that can plan ahead for the unexpected",
+    "source": "MIT Technology Review (AI)",
+    "url": "https://www.technologyreview.com/2026/09/08/1142088/danijar-hafner-developing-plan-ahead-agents/",
+    "category": "ai",
+    "published": "2026-09-08",
+    "key_findings": "Hafner develops world models that emulate physical reality and trains agents inside them to predict and 'imagine' future outcomes, avoiding the real-world trial-and-error usually used in robotics. Earlier work includes PlaNet, a model that let agents plan ahead; Dreamer 2, the first world-model agent to reach human-level performance on Atari 2600 games; Dreamer 3, the first to solve the Minecraft Diamond challenge; and Dreamer 4, which learned to mine diamonds from offline gameplay videos without direct interaction with the game. His startup imports humanoids from China, and it is still in stealth mode. Timothy Lillicrap at Google DeepMind says Hafner sits in the top half of 1% of Google res",
+    "takeaway": "Danijar Hafner has built agents that already outperform humans in Atari and Minecraft inside world models, and now he is putting that same planning-ahead capability into humanoid robots that must deal with real-world situations they have never seen before.",
+    "rn": 1
+   },
+   {
+    "title": "This AI entrepreneur is developing agents that can plan ahead for the unexpected",
+    "source": "MIT Technology Review (AI)",
+    "url": "https://www.technologyreview.com/2026/09/08/1142088/danijar-hafner-developing-plan-ahead-agents/",
+    "category": "ai",
+    "published": "2026-09-08",
+    "key_findings": "Hafner, 31, runs a stealth startup in San Francisco's SoMa district and imports humanoid robots from China. His approach uses world models that emulate physical reality; agents train inside these simulations and use predictions to act in unfamiliar real-world situations without traditional trial-and-error training. Earlier work includes PlaNet, Dreamer 2 (first agent to reach human-level performance on Atari 2600 games using a world model), Dreamer 3 (first to solve the Minecraft Diamond challenge), and Dreamer 4 (learned to mine diamonds from an offline dataset of recorded gameplay without interacting with the game directly). He previously worked at Google Brain and Google DeepMind, includi",
+    "takeaway": "Danijar Hafner is building world-model-trained agents, now embodied in humanoid robots, that plan ahead and adapt to unexpected real-world situations rather than relying on real-world trial and error.",
+    "rn": 2
+   },
+   {
+    "title": "Creating AI value with enterprise context",
+    "source": "MIT Technology Review (AI)",
+    "url": "https://www.technologyreview.com/2026/10/28/1147709/creating-ai-value-with-enterprise-context/",
+    "category": "ai",
+    "published": "2026-10-28",
+    "key_findings": "An MIT Technology Review Insights poll found that while every surveyed organization uses AI to some degree, only 16% extract transformative value. 40% report moderate gains in specific tasks or teams, 21% report meaningful gains, and 23% see minimal or no returns. 38% of companies are still piloting AI use cases, 35% use AI to assist employees via tools like co-pilots or chat assistants, 12% have AI agents in production, and 3% use AI to do most of the work in key processes. Prukalpa Sankar, co-founder of Atlan, says there is a gap between model capability and usefulness, and that without a context layer it is like hiring the smartest intern in the world and blindfolding them.",
+    "takeaway": "Most enterprises are getting limited returns from AI because the models lack enterprise context, and a governed context layer is proposed as the missing piece.",
+    "rn": 3
+   },
+   {
+    "title": "Working with academic communities to build scientific understanding",
+    "source": "OpenAI",
+    "url": "https://openai.com/index/building-scientific-understanding-with-academic-communities",
+    "category": "ai",
+    "published": "2026-10-26",
+    "key_findings": "The article names the three problem areas (Kakeya conjecture, Exponential Time Hypothesis, quantum chromodynamics) but provides no specific findings, figures, model names, or numerical results. No further detail is available in the supplied text.",
+    "takeaway": "OpenAI is emphasizing verifiable, community-buildable AI results across math and physics, a model of openness that also underpins trustworthy AI in medical imaging.",
+    "rn": 4
+   },
+   {
+    "title": "Working with academic communities to build scientific understanding",
+    "source": "OpenAI",
+    "url": "https://openai.com/index/building-scientific-understanding-with-academic-communities",
+    "category": "ai",
+    "published": "2026-10-26",
+    "key_findings": "The article names three research areas\u2014Kakeya conjecture, Exponential Time Hypothesis, and quantum chromodynamics\u2014but provides no specific findings, model names, numerical results, or verification details.",
+    "takeaway": "OpenAI is releasing model results on three mathematics and physics problems, but the article contains no detail relevant to imaging practice.",
+    "rn": 5
+   },
+   {
+    "title": "Introducing ChatGPT for Financial Services",
+    "source": "OpenAI",
+    "url": "https://openai.com/index/introducing-chatgpt-financial-services",
+    "category": "ai",
+    "published": "2026-09-10",
+    "key_findings": "The text provides only the product description: it combines built-in financial data and GPT-6 Astra, and targets research, modeling, and client-ready materials. No specific figures, performance benchmarks, customer details, or rollout specifics are stated.",
+    "takeaway": "OpenAI has launched a financial-services-specific ChatGPT using GPT-6 Astra and built-in financial data, though no clinical or imaging implications are described.",
+    "rn": 6
+   },
+   {
+    "title": "Introducing AnySpeechRecognizer and AnyDecisionModel: Open Models for Speech and Decisions on Apple Platforms",
+    "source": "Hugging Face",
+    "url": "https://huggingface.co/blog/anydecisionmodel",
+    "category": "ai",
+    "published": "2026-10-29",
+    "key_findings": "No concrete details, figures, model specifications, or performance results were provided in the available text. The headline names two model types \u2014 AnySpeechRecognizer and AnyDecisionModel \u2014 and indicates they are open and target Apple platforms.",
+    "takeaway": "The headline reports open speech and decision models for Apple platforms, but no supporting details were available in the published feed.",
+    "rn": 7
+   },
+   {
+    "title": "Gemini 4 Carbon: Our next frontier model",
+    "source": "Google DeepMind",
+    "url": "https://deepmind.google/blog/gemini-4-carbon-our-next-frontier-model/",
+    "category": "ai",
+    "published": "2026-10-28",
+    "key_findings": "No detail was available beyond the headline; the article text contains no specifications, benchmarks, release dates, or clinical or imaging-related information.",
+    "takeaway": "Google DeepMind has named Gemini 4 Carbon its next frontier model, but no supporting details were published in this feed.",
+    "rn": 8
+   },
+   {
+    "title": "What New Prospective Research Reveals About (177Lu)Lu-PSMA-I&T for Patients with mCRPC",
+    "source": "Diagnostic Imaging",
+    "url": "https://www.diagnosticimaging.com/view/new-prospective-research-177lu-lu-psma-i-t-mcrpc",
+    "category": "radiography",
+    "published": "2026-09-08",
+    "key_findings": "PSA50 response occurred in over 44 percent of patients; no grade 3 or worse renal toxicity was reported. The study is described as multicenter and newly published, but no additional figures, sample size, or institution names are provided in the article text.",
+    "takeaway": "Prospective multicenter data show (177Lu)Lu-PSMA-I&T achieved PSA50 response in over 44 percent of mCRPC patients without grade 3 or worse renal toxicity.",
+    "rn": 1
+   },
+   {
+    "title": "What New Prospective Research Reveals About (177Lu)Lu-PSMA-I&T for Patients with mCRPC",
+    "source": "Diagnostic Imaging",
+    "url": "https://www.diagnosticimaging.com/view/new-prospective-research-177lu-lu-psma-i-t-mcrpc",
+    "category": "radiography",
+    "published": "2026-09-08",
+    "key_findings": "PSA50 response occurred in over 44 percent of patients treated with (177Lu)Lu-PSMA-I&T. No reports of grade 3 or worse renal toxicity were noted. The study was multicenter and newly published, but the article text provides no additional figures, comparator arms, or institutional details.",
+    "takeaway": "(177Lu)Lu-PSMA-I&T achieved a PSA50 response in over 44 percent of mCRPC patients with no grade 3 or worse renal toxicity reported.",
+    "rn": 2
+   },
+   {
+    "title": "Is FAPI PET More Advantageous Than CECT for Detecting Peritoneal Carcinomatosis in Patients with Ovarian Cancer?",
+    "source": "Diagnostic Imaging",
+    "url": "https://www.diagnosticimaging.com/view/fapi-pet-cect-peritoneal-carcinomatosis-ovarian-cancer-",
+    "category": "radiography",
+    "published": "2026-09-02",
+    "key_findings": "In a study of 200 women with primary ovarian carcinoma, FAPI PET was associated with over 27 percent higher sensitivity than CECT for peritoneal carcinomatosis in the small bowel and 53 percent higher sensitivity in the upper abdomen.",
+    "takeaway": "FAPI PET showed substantially higher sensitivity than CECT for peritoneal carcinomatosis in the small bowel and upper abdomen in 200 women with primary ovarian carcinoma.",
+    "rn": 3
+   },
+   {
+    "title": "Study questions value of repeat CT exams after initial scan shows up negative for pulmonary embolism",
+    "source": "Radiology Business",
+    "url": "https://radiologybusiness.com/topics/medical-imaging/computed-tomography-ct/study-questions-value-repeat-ct-exams-after-initial-scan-shows-negative-pulmonary-embolism",
+    "category": "radiography",
+    "published": "2026-09-14",
+    "key_findings": "The article text provides no specific figures, patient numbers, or effect sizes. It states only that repeat CTPA after an initial negative exam may have limited diagnostic value for ED patients, per research in Emergency Radiology.",
+    "takeaway": "Repeating CTPA after an initial negative pulmonary embolism study may offer limited diagnostic value in ED patients, though the article provides no quantitative detail.",
+    "rn": 4
+   },
+   {
+    "title": "Radiology experts call for stricter rules around self-interpretation of imaging orders",
+    "source": "Radiology Business",
+    "url": "https://radiologybusiness.com/topics/healthcare-management/healthcare-policy/radiology-experts-call-stricter-rules-around-self-interpretation-imaging-orders",
+    "category": "radiography",
+    "published": "2026-09-01",
+    "key_findings": "The article text does not provide specific findings, data, or arguments beyond stating that the researchers make their case for stricter rules.",
+    "takeaway": "A new JACR analysis from Neiman Health Policy Institute argues for stricter rules on self-interpretation of imaging orders, though specifics are not reported in this summary.",
+    "rn": 5
+   },
+   {
+    "title": "New FDA approval expands embolization options for peripheral arterial bleeding",
+    "source": "Radiology Business",
+    "url": "https://radiologybusiness.com/topics/healthcare-management/healthcare-policy/new-fda-approval-expands-embolization-options-peripheral-arterial-bleeding",
+    "category": "radiography",
+    "published": "2026-10-29",
+    "key_findings": "The article text names no specific device, manufacturer, or clinical data. It states only that the expanded approval adds a hemorrhage treatment indication to the device\u2019s existing interventional oncology use.",
+    "takeaway": "An embolization device previously used in interventional oncology has received FDA approval for treating peripheral arterial hemorrhage.",
+    "rn": 6
+   },
+   {
+    "title": "Prof. Milo\u0161 A. Lu\u010di\u0107: Obituary",
+    "source": "ESR (European Society of Radiology)",
+    "url": "https://www.myesr.org/prof-milos-a-lucic-obituary/",
+    "category": "radiography",
+    "published": "2026-08-31",
+    "key_findings": "Prof. Lu\u010di\u0107 was Full Professor of Radiology, Neuroradiology and Diagnostic & Molecular Imaging at the University of Novi Sad Medical Faculty and the University of Banja Luka Medical Faculty, and was based at the Oncology Institute of Vojvodina. In 2006 he founded an MRI School in Serbian, Croatian and Bosnian languages. He hosted an ESOR Neuroradiology course in Novi Sad in 2012. He held leadership roles including President of the Radiological Society of Serbia, President of the Magnetic Resonance Imaging Society of Serbia, Vice-Chairman of the Serbian Society of Neuroradiology, and General Secretary of the Balkan Society of Radiology.",
+    "takeaway": "Professor Milo\u0161 A. Lu\u010di\u0107, a leading radiologist, neuroradiologist and radiological educator in Serbia and the Balkans, has died.",
+    "rn": 7
+   },
+   {
+    "title": "ESR mourns the passing of Prof. Milo\u0161 A. Lu\u010di\u0107",
+    "source": "ESR (European Society of Radiology)",
+    "url": "https://www.myesr.org/esr-mourns-the-passing-of-prof-milos-a-lucic/",
+    "category": "radiography",
+    "published": "2026-08-31",
+    "key_findings": "The article provides no specific dates, figures or detailed biographical data. It states that Prof. Lu\u010di\u0107 held numerous academic and leadership positions, was involved with the ESR, the European Congress of Radiology (ECR) and the European Board of Radiology (EBR) for more than two decades, and contributed to education, accreditation and professional development.",
+    "takeaway": "The ESR has announced the passing of Prof. Milo\u0161 A. Lu\u010di\u0107, a long-time contributor to European radiological education and professional development.",
+    "rn": 8
+   }
+  ],
+  "insights": [
+   {
+    "day": "2026-10-30",
+    "insight": "Radiology AI is moving from a question of whether a model can perform a task to whether an institution can safely observe, contextualize and govern that task inside a pressured workflow. The AI coverage suggests that missing context and missing action records are becoming central deployment weaknesses; radiology coverage shows why this matters, as tools that reduce reading time or automate image processing may still operate alongside fatigue, backlog and new disclosure obligations.\n\nMIT Technology Review\u2019s enterprise analysis reports that only 16% of surveyed organizations extract transformative value from AI, while 38% remain in pilot stages. It identifies a \u201ccontext layer\u201d between business systems and AI platforms as the missing architecture needed to connect model outputs to organizational knowledge. A separate MIT Technology Review report on AI agents identifies a related safety gap:"
+   },
+   {
+    "day": "2026-10-29",
+    "insight": "The emerging unit of radiology AI governance is not the model but the workflow episode: who initiated an AI action, what clinical context it used, which human approved or overruled it, and what happened next. This matters because radiology is moving beyond isolated decision-support tools toward AI embedded in reading, prioritisation and operational workflows, while current evidence suggests that efficiency gains and regulatory clearance do not by themselves establish safe use under real clinical conditions.\n\nThe AI sources describe the missing infrastructure for this transition. \u201cWe urgently need to monitor AI agents\u2019 actions in real time\u201d reports that widely used agent frameworks lack persistent Agent IDs and records of which humans approved tasks, making policy violations and oversight failures difficult to reconstruct. It proposes \u201cwhat happened\u201d records, including agent identity, hum"
+   },
+   {
+    "day": "2026-09-14",
+    "insight": "The emerging divide in AI and radiography is not primarily between capable and incapable models, but between systems trusted to act across a workflow and systems permitted to influence a clinical decision. AI developers are moving toward reduced human check-ins and long-running agents, while radiology evidence is emphasizing quality control, real-world validation and clinical-radiologist involvement. This makes accountable workflow design\u2014not model capability alone\u2014the likely bottleneck for deploying more autonomous imaging AI.\n\nThe AI reporting supports a rapid expansion of operational autonomy. \u201cPerplexity trusts GPT-6 Astra with end-to-end systems\u201d says Astra is being used to write communications, change software and monitor production systems, with much less frequent checking than earlier models. \u201cIntroducing the Agents API\u201d describes a managed service for orchestration, long-running"
+   },
+   {
+    "day": "2026-09-13",
+    "insight": "The emerging cross-domain shift is from AI that generates an output to AI that manages a process with limited human intervention. In radiology, that makes verification\u2014not simply detection accuracy\u2014the scarce capability: imaging organisations will need to validate not only whether an algorithm identifies an abnormality, but whether the surrounding agent, report, escalation and communication workflow behaves safely.\n\nThe AI reporting points in that direction. Perplexity is reportedly using GPT-6 Astra for end-to-end tasks including writing communications, changing software and monitoring production systems, with substantially fewer human check-ins than earlier models. OpenAI\u2019s Agents API is designed for orchestration, long-running sessions and tool use, while GPT-6 Astra is also described as helping Devin test its own software so engineers can review less code. Together, these development"
+   },
+   {
+    "day": "2026-09-13",
+    "insight": "The central shift is from AI as a bounded radiology aid to AI as an agent that can execute and coordinate work, while imaging evidence is still demanding stronger human-defined quality controls. This creates a deployment gap: the harder question is no longer whether a model can detect an abnormality or generate text, but which parts of the imaging pathway it may perform without a radiologist\u2019s intervention, and how that authority is audited.\n\nThe AI reporting points toward substantially greater autonomy. Perplexity is using GPT-6 Astra to write communications, change software, and monitor production systems with much less frequent human check-ins than earlier models. OpenAI\u2019s Agents API is designed for cloud agents with orchestration, long-running sessions, and tool use, while GPT-5.6 Sol with Codex is described as autonomously running quantum experiments, analysing results, and calibrat"
+   },
+   {
+    "day": "2026-09-03",
+    "insight": "The most consequential convergence this week is that radiology is beginning to receive permission for AI to remove a human review step just as the broader AI field is exposing how difficult it is to establish trustworthy evaluation and accountability. The result is a change in the procurement question: for systems that can bypass radiologist review, the central issue is no longer simply whether an algorithm performs well, but whether the department can verify its limits, detect failures, and govern its behaviour inside a reliable workflow.\n\nThe radiology evidence is Vara\u2019s announcement that it received CE Certification under the EU Medical Device Regulation for what is described as the world\u2019s first breast triage tool that skips radiologist review. The summary provides no model name, performance figures, clinical study details or regulatory specifics beyond the certification, so it canno"
+   }
+  ]
+ }
+}

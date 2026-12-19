@@ -1,0 +1,295 @@
+{
+  "ok": true,
+  "revised": true,
+  "passed": false,
+  "blocking": [
+    {
+      "code": "UNCITED_STATISTIC",
+      "where": "section 1 bullet",
+      "detail": "Only 16% extract transformative value"
+    },
+    {
+      "code": "NARRATION_BUDGET",
+      "where": "script",
+      "detail": "3589 characters, over MAX_TTS_CHARS=3000"
+    }
+  ],
+  "advisory": [
+    {
+      "code": "PROFESSION_CONFUSION",
+      "where": "section 5",
+      "detail": "Radiographers and radiologists must review AI recommendations, flag errors, and feed corrections back into the system."
+    },
+    {
+      "code": "UNCITED_CLAIM",
+      "where": "section 6",
+      "detail": "Addressing these before deployment prevents harm and increases the likelihood of successful adoption."
+    }
+  ],
+  "references": [
+    {
+      "n": 1,
+      "marker": "N01",
+      "kind": "news",
+      "citation": "MIT Technology Review (AI) (2026-10-28). Creating AI value with enterprise context. MIT Technology Review (AI).",
+      "url": "https://www.technologyreview.com/2026/10/28/1147709/creating-ai-value-with-enterprise-context/",
+      "year": 2026,
+      "design": "news",
+      "source_id": null
+    },
+    {
+      "n": 2,
+      "marker": "N02",
+      "kind": "news",
+      "citation": "Radiology Business (2026-09-14). Study questions value of repeat CT exams after initial scan shows up negative for pulmonary embolism. Radiology Business.",
+      "url": "https://radiologybusiness.com/topics/medical-imaging/computed-tomography-ct/study-questions-value-repeat-ct-exams-after-initial-scan-shows-negative-pulmonary-embolism",
+      "year": 2026,
+      "design": "news",
+      "source_id": null
+    },
+    {
+      "n": 3,
+      "marker": "E01",
+      "kind": "study",
+      "citation": "Bedi, S., Liu, Y., Orr-Ewing, L., et al. (2025). Testing and Evaluation of Health Care Applications of Large Language Models: A Systematic Review. JAMA.",
+      "url": "https://doi.org/10.1001/jama.2024.21700",
+      "year": 2025,
+      "design": "systematic_review",
+      "source_id": null
+    },
+    {
+      "n": 4,
+      "marker": "E03",
+      "kind": "study",
+      "citation": "Zerka, F., Barakat, S., Walsh, S., et al. (2020). Systematic Review of Privacy-Preserving Distributed Machine Learning From Federated Databases in Health Care. JCO clinical cancer informatics.",
+      "url": "https://doi.org/10.1200/cci.19.00047",
+      "year": 2020,
+      "design": "systematic_review",
+      "source_id": null
+    },
+    {
+      "n": 5,
+      "marker": "E02",
+      "kind": "study",
+      "citation": "Ivers, N., Yogasingam, S., Lacroix, M., et al. (2025). Audit and feedback: effects on professional practice. The Cochrane database of systematic reviews.",
+      "url": "https://doi.org/10.1002/14651858.cd000259.pub4",
+      "year": 2025,
+      "design": "systematic_review",
+      "source_id": null
+    },
+    {
+      "n": 6,
+      "marker": "E06",
+      "kind": "study",
+      "citation": "Ahmed, M. I., Spooner, B., Isherwood, J., et al. (2023). A Systematic Review of the Barriers to the Implementation of Artificial Intelligence in Healthcare. Cureus.",
+      "url": "https://doi.org/10.7759/cureus.46454",
+      "year": 2023,
+      "design": "review",
+      "source_id": null
+    },
+    {
+      "n": 7,
+      "marker": "E05",
+      "kind": "study",
+      "citation": "Hassan, M., Kushniruk, A., Borycki, E., et al. (2024). Barriers to and Facilitators of Artificial Intelligence Adoption in Health Care: Scoping Review. JMIR human factors.",
+      "url": "https://doi.org/10.2196/48633",
+      "year": 2024,
+      "design": "review",
+      "source_id": null
+    }
+  ],
+  "claims": [
+    {
+      "section_no": 1,
+      "text": "While every surveyed organization uses AI to some degree, only 16% are extracting transformative value [1].",
+      "markers": [
+        "N01"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 1,
+      "text": "The missing layer is context: AI without enterprise context is like hiring the smartest intern while blindfolding them [1].",
+      "markers": [
+        "N01"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 2,
+      "text": "Research suggests that repeat CTPA after an initial negative exam may have limited diagnostic value for emergency department patients [2].",
+      "markers": [
+        "N02"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 3,
+      "text": "Large language models are increasingly evaluated for healthcare tasks, with the most common task being answering medical licensing examination questions [3].",
+      "markers": [
+        "E01"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 4,
+      "text": "AI systems need data to learn and operate, but data centralization raises privacy and regulatory concerns [4].",
+      "markers": [
+        "E03"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 4,
+      "text": "Distributed learning from federated databases allows AI to learn from separate datasets without patient data leaving individual institutions [4].",
+      "markers": [
+        "E03"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 5,
+      "text": "Audit and feedback is a proven strategy to improve professional practice by showing clinicians when their actions differ from a desirable target [5].",
+      "markers": [
+        "E02"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 6,
+      "text": "Barriers to AI adoption include ethical, technological, liability, regulatory, workforce, social, and patient safety concerns [6].",
+      "markers": [
+        "E06"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 6,
+      "text": "Ethical considerations include bias and transparency, regulatory barriers include unclear liability, and workforce concerns include training and trust [6, 7].",
+      "markers": [
+        "E05",
+        "E06"
+      ],
+      "status": "cited"
+    },
+    {
+      "section_no": 6,
+      "text": "Addressing these before deployment prevents harm and increases the likelihood of successful adoption.",
+      "markers": [],
+      "status": "uncited"
+    }
+  ],
+  "words": 513,
+  "narration_chars": 3589,
+  "script": {
+    "title": "AI in Radiography: Context Before Automation",
+    "subtitle": "Why workflow rules, clinical oversight, and data governance must precede AI deployment in imaging",
+    "intro_notes": "AI tools promise to streamline imaging workflows, but deployment without the right enterprise context can lead to unsafe or ineffective automation. By the end of this video, you will understand why workflow rules, clinical oversight, and data governance must be in place before AI makes decisions, using repeat CTPA ordering and imaging-order interpretation as examples.",
+    "sections": [
+      {
+        "title": "The Context Gap in AI Adoption",
+        "bullets": [
+          "Only 16% extract transformative value",
+          "Missing layer is context",
+          "AI needs workflow rules and protocols"
+        ],
+        "notes": "While every surveyed organization uses AI to some degree, only 16% are extracting transformative value [1]. The missing layer is context: AI without enterprise context is like hiring the smartest intern while blindfolding them [1]. In radiology, this means AI needs workflow rules, clinical protocols, and access to the right data before it can support decisions safely.",
+        "refs": [
+          1
+        ]
+      },
+      {
+        "title": "Why Workflow Rules Matter: Repeat CTPA Example",
+        "bullets": [
+          "Repeat scans after negative results",
+          "Limited diagnostic value reported",
+          "AI needs protocol awareness"
+        ],
+        "notes": "Consider repeat CTPA exams. Research suggests that repeat CTPA after an initial negative exam may have limited diagnostic value for emergency department patients [2]. If an AI tool recommends or automates repeat imaging without understanding your department's clinical protocols, patient risk stratification, or the time interval since the first scan, it may drive unnecessary exams. The system must know when repeat imaging is justified based on local guidelines and clinical context.",
+        "refs": [
+          2
+        ]
+      },
+      {
+        "title": "The Risk of Self-Interpreting Imaging Orders",
+        "bullets": [
+          "LLMs evaluated on medical knowledge",
+          "Licensing exams differ from live workflows",
+          "Real workflows require patient context"
+        ],
+        "notes": "Large language models are increasingly evaluated for healthcare tasks, with the most common task being answering medical licensing examination questions [3]. Licensing exams do not reflect the complexity of live workflows. If an AI interprets imaging orders or suggests protocols without access to patient history, prior imaging, or contraindications in your enterprise system, it may recommend inappropriate exams or miss critical safety checks that radiographers perform daily.",
+        "refs": [
+          3
+        ]
+      },
+      {
+        "title": "Governance and Data Access",
+        "bullets": [
+          "Data centralization raises privacy concerns",
+          "Distributed learning preserves patient data",
+          "Governance must precede deployment"
+        ],
+        "notes": "AI systems need data to learn and operate, but data centralization raises privacy and regulatory concerns [4]. Distributed learning from federated databases allows AI to learn from separate datasets without patient data leaving individual institutions [4]. Before deploying AI, establish governance that defines what data the system can access, how it is anonymized, and who oversees its use.",
+        "refs": [
+          4
+        ]
+      },
+      {
+        "title": "Clinical Oversight and Feedback Loops",
+        "bullets": [
+          "Audit and feedback modify practice",
+          "AI outputs need human review",
+          "Feedback loops ensure safety"
+        ],
+        "notes": "Audit and feedback is a proven strategy to improve professional practice by showing clinicians when their actions differ from a desirable target [5]. AI outputs must enter similar feedback loops. Radiographers and radiologists must review AI recommendations, flag errors, and feed corrections back into the system. Without oversight, AI errors can propagate unchecked.",
+        "refs": [
+          5
+        ]
+      },
+      {
+        "title": "Barriers to Safe Implementation",
+        "bullets": [
+          "Ethical and regulatory barriers",
+          "Workforce and patient safety concerns",
+          "Understanding barriers prevents harm"
+        ],
+        "notes": "Barriers to AI adoption include ethical, technological, liability, regulatory, workforce, social, and patient safety concerns [6]. These barriers signal areas where preparation is needed. Ethical considerations include bias and transparency, regulatory barriers include unclear liability, and workforce concerns include training and trust [6, 7]. Addressing these before deployment prevents harm and increases the likelihood of successful adoption.",
+        "refs": [
+          6,
+          7
+        ]
+      },
+      {
+        "title": "What to Check Before Go-Live",
+        "bullets": [
+          "Workflow rules and protocols defined",
+          "Data governance and access controls",
+          "Oversight and feedback mechanisms",
+          "Training and escalation pathways"
+        ],
+        "notes": "Before an AI tool goes live, confirm that workflow rules and clinical protocols are defined and accessible to the system. Ensure data governance and access controls are in place. Establish oversight and feedback mechanisms so errors are caught and corrected. Train staff on when to trust the AI, when to question it, and how to escalate concerns.",
+        "refs": []
+      }
+    ],
+    "takeaways": [
+      "AI without enterprise context cannot safely automate decisions in imaging workflows.",
+      "Workflow rules, data governance, and clinical oversight must be in place before deployment.",
+      "Repeat CTPA decisions and imaging-order interpretation show why context and human review matter."
+    ],
+    "takeaways_notes": "To recap. AI without enterprise context cannot safely automate decisions in imaging workflows. Workflow rules, data governance, and clinical oversight must be in place before deployment. Repeat CTPA decisions and imaging-order interpretation show why context and human review matter.",
+    "seo": {
+      "title": "AI in Radiography: Context Before Automation",
+      "description": "Before introducing AI into imaging workflows, examine whether the system has the enterprise context and governance needed for the task, using repeat CTPA decisions and imaging-order self-interpretation to show why workflow rules and clinical oversight matter.",
+      "tags": [
+        "AI in radiology",
+        "clinical AI governance",
+        "imaging workflow automation",
+        "AI safety in healthcare",
+        "radiology AI implementation",
+        "CTPA imaging protocols",
+        "healthcare AI context",
+        "radiography AI oversight"
+      ]
+    }
+  }
+}

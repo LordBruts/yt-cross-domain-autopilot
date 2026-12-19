@@ -1,0 +1,266 @@
+{
+  "name": "YT · Upload",
+  "nodes": [
+    {
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "e976a18c-e874-59b9-8da9-f2c11c755154"
+    },
+    {
+      "name": "Build Description",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: shared helper, prepended to the nodes that need it — the review email shows the exact description the upload will send.\n// description-lib.js — the YouTube title, description and tags, computed in ONE place.\n//\n// Prepended (not a node of its own) to \"Build Description\" (YT · Upload) and to\n// \"Build Review Message\" (YT · Autopilot), so what the reviewer approves is byte-for-byte\n// what is uploaded. The ElevenLabs credit is added only when ElevenLabs voiced the video:\n// an unconditional line would credit a vendor that had nothing to do with an edge-tts run.\n\n// YouTube rejects < and > in a title or description, and study titles carry them (\"<5 mSv\").\nconst noAngles = (t) => String(t).replace(/</g, '‹').replace(/>/g, '›');\n\nfunction describe(gate, ttsProvider, attribution) {\n  const seo = (gate.script && gate.script.seo) || {};\n  const title = String(seo.title || gate.script.title || 'Untitled').replace(/\\s+/g, ' ').trim().slice(0, 100);\n  const refs = (gate.references || []).map((r) => r.n + '. ' + r.citation + (r.url ? ' ' + r.url : ''));\n  let description = String(seo.description || '').trim();\n  if (refs.length) description += '\\n\\nSources:\\n' + refs.join('\\n');\n  if (ttsProvider === 'elevenlabs' && String(attribution || '').trim()) description += '\\n\\n' + attribution.trim();\n  const tags = [];\n  let len = 0;\n  for (const t of Array.isArray(seo.tags) ? seo.tags : []) {\n    const tag = String(t).replace(/[<>,]/g, '').trim();\n    if (!tag || len + tag.length + 1 > 450) continue;\n    tags.push(tag);\n    len += tag.length + 1;\n  }\n  return { title: noAngles(title), description: noAngles(description).slice(0, 4900), tags };\n}\n\n// Why Code: calls the shared describe() so the upload matches what the reviewer approved.\n// n8n Code node: \"Build Description\"   (YT · Upload) — description-lib.js is prepended at build time.\n\nconst start = $('Start').first().json;\nconst d = describe(start.gate, start.video && start.video.tts_provider, start.config.runtime.tts_attribution_text);\nreturn [{ json: { ...d, privacy_status: start.config.runtime.privacy_status }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "d577efae-83d1-5d34-88eb-9e6eb4d93f5a"
+    },
+    {
+      "name": "Download Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $('Start').first().json.video.files.final_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 600000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "id": "a2cdaa95-8d8a-5c0a-8b80-dd2c3cc88f9d"
+    },
+    {
+      "name": "YouTube · Upload Video",
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        720,
+        0
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "={{ $('Build Description').first().json.title }}",
+        "regionCode": "US",
+        "categoryId": "27",
+        "options": {
+          "description": "={{ $('Build Description').first().json.description }}",
+          "privacyStatus": "={{ $('Build Description').first().json.privacy_status }}",
+          "tags": "={{ $('Build Description').first().json.tags.join(',') }}"
+        }
+      },
+      "id": "0fcfa8e0-a4be-5d06-82e5-a6387f46235d"
+    },
+    {
+      "name": "Download Thumbnail",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        960,
+        0
+      ],
+      "parameters": {
+        "url": "={{ $('Start').first().json.video.files.thumbnail_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "id": "e8affe00-8cda-5e63-87fb-7538d8c3d128"
+    },
+    {
+      "name": "YouTube · Set Thumbnail",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://www.googleapis.com/youtube/v3/thumbnails/set?videoId={{ $('YouTube · Upload Video').first().json.uploadId }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
+      "id": "08280551-7352-5020-8058-1c2c37b71b6d"
+    },
+    {
+      "name": "Return Upload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "options": {},
+        "assignments": {
+          "assignments": [
+            {
+              "id": "u0",
+              "name": "ok",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "u1",
+              "name": "youtube_id",
+              "value": "={{ $('YouTube · Upload Video').first().json.uploadId }}",
+              "type": "string"
+            },
+            {
+              "id": "u2",
+              "name": "privacy",
+              "value": "={{ $('Build Description').first().json.privacy_status }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "b5e6eb0e-2f73-58a8-8b32-96c030555be4"
+    },
+    {
+      "name": "Return Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Why Code: one place that turns any upstream error item into the sub-workflow's failure contract.\nconst e = $input.first().json.error || {};\nreturn [{ json: { ok: false, stage: 'upload', error: String(e.message || e.description || e || 'unknown error').slice(0, 1500) }, pairedItem: { item: 0 } }];\n"
+      },
+      "id": "f61982fa-11bf-582a-8962-9f3e42ed2ae7"
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Build Description",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Description": {
+      "main": [
+        [
+          {
+            "node": "Download Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Video": {
+      "main": [
+        [
+          {
+            "node": "YouTube · Upload Video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube · Upload Video": {
+      "main": [
+        [
+          {
+            "node": "Download Thumbnail",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Thumbnail": {
+      "main": [
+        [
+          {
+            "node": "YouTube · Set Thumbnail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube · Set Thumbnail": {
+      "main": [
+        [
+          {
+            "node": "Return Upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "description": "Sub-workflow. Uploads an APPROVED video privately with the native YouTube node (resumable, OAuth refresh), then tries the thumbnail (403 until the channel is verified; cosmetic). IN: config, gate, video. OUT: { ok, youtube_id } or { ok:false, error }."
+  }
+}

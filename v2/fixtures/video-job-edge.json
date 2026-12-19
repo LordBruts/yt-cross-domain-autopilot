@@ -1,0 +1,118 @@
+{
+  "_comment": "Zero-cost render fixture for the /video/jobs API (Task 5): edge-tts voice, Scribe off. Content is illustrative test copy with placeholder references, not a publishable script.",
+  "brand": "radiography",
+  "slug": "fixture-ai-worklist-triage",
+  "version": 1,
+  "attempt": 3,
+  "title": "AI Worklist Triage in the X-Ray Room",
+  "subtitle": "What changes for radiographers, and what does not",
+  "intro_notes": "AI triage tools now sit between the X-ray detector and the reporting worklist. This video walks through what they do, where the radiographer still decides, and how to judge the evidence behind them.",
+  "sections": [
+    {
+      "title": "What a triage tool does",
+      "bullets": [
+        "Reads the image after acquisition",
+        "Flags suspected urgent findings",
+        "Moves flagged studies up the worklist"
+      ],
+      "notes": "A triage tool reads each image after acquisition and flags studies that may hold an urgent finding [1]. It does not report the image. It changes the order in which a human reads the worklist, so a flagged chest film can be seen sooner.",
+      "refs": [
+        1
+      ]
+    },
+    {
+      "title": "Where it sits in the workflow",
+      "bullets": [
+        "Detector",
+        "PACS",
+        "Triage model",
+        "Reporting worklist"
+      ],
+      "notes": "First the image leaves the detector, then it lands in the archive, then the model scores it, and finally the reporting worklist is reordered [2]. Each step is a place where a delay or a failure can hide, so the radiographer should know which step owns what.",
+      "refs": [
+        2
+      ]
+    },
+    {
+      "title": "What the radiographer still owns",
+      "bullets": [
+        "Positioning and exposure",
+        "Image quality checks",
+        "Escalating what they see"
+      ],
+      "notes": "The model never sees the patient. Positioning, exposure and the decision to repeat a film stay with the radiographer, and a poorly positioned film can mislead the model as easily as a person [1]. If you see something urgent, you still escalate it yourself.",
+      "refs": [
+        1
+      ]
+    },
+    {
+      "title": "Reading the evidence",
+      "bullets": [
+        "Who was studied",
+        "What the comparison was",
+        "What outcome was measured"
+      ],
+      "notes": "When you read a study of a triage tool, ask who was studied, what it was compared with, and what outcome was measured [3]. A tool tested on one hospital's films may behave differently on yours, and a faster worklist is not the same outcome as better patient care.",
+      "refs": [
+        3
+      ]
+    },
+    {
+      "title": "Failure modes to watch",
+      "bullets": [
+        "Silent downtime",
+        "Shifted patient mix",
+        "Over-trust in a green flag"
+      ],
+      "notes": "Three failure modes matter most. The tool can stop running without anyone noticing. Your patient mix can drift away from the data it learned from. And a film without a flag can be read as safe when it is not [2, 3].",
+      "refs": [
+        2,
+        3
+      ]
+    },
+    {
+      "title": "Questions to ask before go-live",
+      "bullets": [
+        "Who monitors it",
+        "How downtime is shown",
+        "How errors are reported"
+      ],
+      "notes": "Before a tool goes live in your department, ask who monitors it, how the team will know when it is down, and how a missed or false flag gets reported back [3]. Those answers matter as much as the accuracy figure on the brochure.",
+      "refs": [
+        3
+      ]
+    }
+  ],
+  "takeaways": [
+    "Triage changes the reading order, not who is responsible.",
+    "Image quality is still yours.",
+    "Judge every study by its population, comparison and outcome."
+  ],
+  "takeaways_notes": "To recap. Triage changes the reading order, not who is responsible. Image quality is still yours. Judge every study by its population, comparison and outcome.",
+  "references": [
+    {
+      "n": 1,
+      "citation": "Fixture, A., & Placeholder, B. (2025). A review of AI triage for chest radiographs. Journal of Render Testing.",
+      "url": "https://example.org/fixture-1",
+      "year": 2025,
+      "design": "review"
+    },
+    {
+      "n": 2,
+      "citation": "Sample, C., Testcase, D., Mock, E., et al. (2024). Worklist reordering in a reporting pipeline. Fixture Imaging.",
+      "url": "https://example.org/fixture-2",
+      "year": 2024,
+      "design": "observational"
+    },
+    {
+      "n": 3,
+      "citation": "Example, F. (2025). Judging evidence for imaging AI. Placeholder Reviews.",
+      "url": "https://example.org/fixture-3",
+      "year": 2025,
+      "design": "systematic_review"
+    }
+  ],
+  "references_notes": "Every source used in this video is listed here and in the description.",
+  "tts_provider": "edge",
+  "transcribe": false
+}
